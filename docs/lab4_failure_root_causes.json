@@ -1,0 +1,7 @@
+{
+  "2716": "Zero progress (0/7 and 0/8 units passed, six units never evaluated) is the typical Dropout pattern: 6 of 10 nearest training students dropped out, none graduated. The student was still registered at the cut-off, but no first-year field records the intention to continue. Label overlap, not architecture; 3 baselines fail too.",
+  "3676": "Financial-distress shortcut: unpaid tuition and debtor status (strongest SHAP, +0.27) plus 4/10 second-semester units passed. This profile mostly ends in dropout (6/10 neighbours), yet the student graduated, likely after settling the debt. Payment dates are not recorded, so temporary arrears look permanent. All 4 baselines fail the same way.",
+  "2126": "Strong record (6/7 and 8/8 passed, grades about 13.8, fees paid, scholarship); 9 of 10 neighbours graduated. The withdrawal must have a non-academic cause (work, family, transfer, health) that none of the 36 fields captures: an irreducible error for these features.",
+  "2657": "All 12 first-year units passed (grades about 12, fees paid, scholarship): on paper a Graduate. Enrolled means not finished at the normal course duration, which depends on later semesters that first-year data cannot see. Neighbours split 2/4/4: a genuinely ambiguous Enrolled/Graduate boundary.",
+  "2879": "Mature evening student (age 45) passing 4/6 then 3/6 units with fees paid: slow but continuing progress, like Enrolled and Graduate students (neighbours 1/4/5), so all five models avoid Dropout. Work and family constraints behind mature-student withdrawal are not recorded."
+}

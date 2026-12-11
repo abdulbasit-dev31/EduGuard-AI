@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "1",
+    "name": "Romero & Liao",
+    "year": 2025,
+    "journal": "PLOS ONE",
+    "data": "UCI 697, binary dropout after filtering Enrolled",
+    "method": "Single-layer ANN, Lasso, GAM, RF and XGBoost",
+    "metrics": "F1, accuracy, ROC-AUC",
+    "mapping": "MLP family",
+    "doi": "10.1371/journal.pone.0325047"
+  },
+  {
+    "tag": "2",
+    "name": "Bettahi et al.",
+    "year": 2025,
+    "journal": "Algorithms",
+    "data": "17,883 Moroccan records and UCI 697 replication",
+    "method": "MLP and eight other classifiers with SHAP",
+    "metrics": "ROC-AUC, F1, recall",
+    "mapping": "MLP and modular evaluation",
+    "doi": "10.3390/a18100662"
+  },
+  {
+    "tag": "3",
+    "name": "Zhang et al.",
+    "year": 2025,
+    "journal": "Algorithms",
+    "data": "UCI 697, 4,424 students and three labels",
+    "method": "Eight-branch CNN compared with single-branch CNN and DNN",
+    "metrics": "Accuracy, weighted P/R/F1",
+    "mapping": "1D-CNN family",
+    "doi": "10.3390/a18110711"
+  },
+  {
+    "tag": "4",
+    "name": "Fan",
+    "year": 2026,
+    "journal": "European Journal of Education",
+    "data": "UCI student dropout and academic success",
+    "method": "Sparse-feedback residual network with Xception",
+    "metrics": "Accuracy, dropout P/R/F1",
+    "mapping": "Residual learning rationale for Residual MLP",
+    "doi": "10.1111/ejed.70494"
+  },
+  {
+    "tag": "5",
+    "name": "Aouarib et al.",
+    "year": 2026,
+    "journal": "International Journal of Business Intelligence and Data Mining",
+    "data": "Open University Learning Analytics Dataset",
+    "method": "Genetic feature selection with TabNet, compares MLP and other models",
+    "metrics": "Accuracy (publisher abstract)",
+    "mapping": "TabNet in dropout prediction",
+    "doi": "10.1504/IJBIDM.2026.152475"
+  },
+  {
+    "tag": "6",
+    "name": "Yang et al.",
+    "year": 2025,
+    "journal": "Journal of Big Data",
+    "data": "Student behavior records from a Chinese university",
+    "method": "Standalone TabNet and hypergraph + TabNet",
+    "metrics": "Precision, recall, F1",
+    "mapping": "TabNet in academic performance classification",
+    "doi": "10.1186/s40537-025-01170-1"
+  },
+  {
+    "tag": "7",
+    "name": "Cheng, Shih & Kuo",
+    "year": 2025,
+    "journal": "IEEE Access",
+    "data": "Five academic years at Chaoyang University of Technology",
+    "method": "Multilayer perceptron for suspension and dropout",
+    "metrics": "Accuracy (publisher abstract)",
+    "mapping": "Direct MLP precedent",
+    "doi": "10.1109/ACCESS.2025.3587484"
+  }
+]

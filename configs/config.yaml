@@ -1,0 +1,48 @@
+seed: 42
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+paths:
+  data: data/raw/data.csv
+  preprocessors: saved_models/preprocessors
+  weights: saved_models/baselines
+  proposed: saved_models/proposed
+  ablations: saved_models/ablations
+  manifest: saved_models/weights_manifest.json
+  experiments: experiments
+  samples: samples
+preprocessing:
+  min_category_frequency: 10
+training:
+  max_epochs: 200
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  batch_size: 128
+  early_stopping_patience: 25
+  scheduler_patience: 8
+  scheduler_factor: 0.5
+  tabnet_sparsity: 0.0001
+  cpu_threads: 2
+benchmark:
+  warmup: 20
+  samples: 300
+# Lab 4: proposed architecture (EduGuard SG-FusionNet). The optimizer, batch size,
+# schedule, early stopping and seed are inherited from `training` above so the
+# baselines, the proposed model and every ablation share one protocol.
+# Values below were selected by src/tune_proposed.py (validation only, see
+# experiments/lab4_validation_tuning.csv).
+proposed:
+  name: EduGuard SG-FusionNet
+  token_dim: 32
+  heads: 4
+  layers: 2
+  ffn_multiplier: 2
+  dense_width: 64
+  dropout: 0.20
+  attention_dropout: 0.20
+  focal_gamma: 1.0
+  class_balance_beta: 0.999
+  ablation_seeds: [42, 43, 44, 45, 46]
+  shap_background_rows: 100
+  shap_samples: 200

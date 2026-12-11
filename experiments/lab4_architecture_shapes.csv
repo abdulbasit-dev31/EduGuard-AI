@@ -1,0 +1,23 @@
+stage,operation,output_shape,params
+Input,Encoded student row (saved scaler + one-hot),"[B, 129]",0
+Tokenizer 1,Semester 1 academics: Linear(6 -> 32),"[B, 32]",224
+Tokenizer 2,Semester 2 academics: Linear(6 -> 32),"[B, 32]",224
+Tokenizer 3,Prior education: Linear(12 -> 32),"[B, 32]",416
+Tokenizer 4,Financial status: Linear(4 -> 32),"[B, 32]",160
+Tokenizer 5,Demographics: Linear(14 -> 32),"[B, 32]",480
+Tokenizer 6,Enrollment pathway: Linear(33 -> 32),"[B, 32]",1088
+Tokenizer 7,Family background: Linear(51 -> 32),"[B, 32]",1664
+Tokenizer 8,Macroeconomy: Linear(3 -> 32),"[B, 32]",128
+Tokens,Stack 8 group tokens,"[B, 8, 32]",0
+CLS,Prepend learnable CLS token,"[B, 9, 32]",32
+Block 1 MHSA,"4 heads x 8 dims, attention weights","[B, 4, 9, 9]",4288
+Block 1 FFN,Linear(32 -> 64) GELU Linear,"[B, 9, 64] hidden",4256
+Block 2,"MHSA + FFN, pre-LayerNorm, residual adds","[B, 9, 32]",8544
+Readout,"LayerNorm, take CLS token","[B, 32]",64
+Dense stem,Linear(129 -> 64),"[B, 64]",8320
+Dense residual,"LN, Linear(64 -> 128), GELU, Linear back, + skip","[B, 64]",16704
+Dense projection,"LN, Linear(64 -> 32)","[B, 32]",2208
+Fusion gate,g = sigmoid(W [z_att ; z_dense] + b),"[B, 32]",2080
+Fused,g * z_att + (1 - g) * z_dense,"[B, 32]",0
+Head,"LN, Linear(32 -> 32), GELU, Dropout, Linear(-> 3)","[B, 3]",1219
+Output,"Softmax: P(Dropout, Enrolled, Graduate)","[B, 3]",0

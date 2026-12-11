@@ -1,0 +1,40 @@
+{
+  "seed": 42,
+  "data_sha256": "3ef126de5cefff26eb11fbb4237f1a1401cb64b488e2f1d598c23cedeb4c45ae",
+  "split_sha256": "7e28b0dd8b92bdfb74605e0a4efe9f2e81bc7cea548af6a84b68d3d9006a62ca",
+  "split_counts": {
+    "train": {
+      "total": 3096,
+      "Dropout": 995,
+      "Enrolled": 556,
+      "Graduate": 1545
+    },
+    "val": {
+      "total": 664,
+      "Dropout": 213,
+      "Enrolled": 119,
+      "Graduate": 332
+    },
+    "test": {
+      "total": 664,
+      "Dropout": 213,
+      "Enrolled": 119,
+      "Graduate": 332
+    }
+  },
+  "row_index_overlap": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "matching_raw_rows_across_splits": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "preprocessor_fit_rows": 3096,
+  "raw_features": 36,
+  "numeric_features": 27,
+  "one_hot_features": 102,
+  "input_dim": 129
+}

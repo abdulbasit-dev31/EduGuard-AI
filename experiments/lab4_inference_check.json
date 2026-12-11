@@ -1,0 +1,112 @@
+{
+  "max_abs_probability_difference_raw_vs_encoded": 0.0,
+  "consistent": true,
+  "samples": {
+    "unseen_student.json": 433,
+    "unseen_students.csv": [
+      433,
+      3653,
+      2791
+    ],
+    "labels": [
+      "Dropout",
+      "Enrolled",
+      "Graduate"
+    ]
+  },
+  "example_prediction": {
+    "prediction": "Dropout",
+    "confidence": 0.9327,
+    "probabilities": {
+      "Dropout": 0.9327,
+      "Enrolled": 0.0558,
+      "Graduate": 0.0114
+    },
+    "latency_ms": 6.872,
+    "latency_breakdown_ms": {
+      "preprocessing": 4.988,
+      "model_forward": 1.884
+    },
+    "explanation": {
+      "method": "GradientSHAP (expected gradients) on P(class); one-hot columns summed per raw field",
+      "target_class": "Dropout",
+      "base_value": 0.3338,
+      "base_plus_contributions": 0.934,
+      "predicted_probability": 0.9327,
+      "top_features": [
+        {
+          "feature": "Curricular units 2nd sem (approved)",
+          "value": 0.0,
+          "shap": 0.2643,
+          "effect": "raises P(Dropout)"
+        },
+        {
+          "feature": "Mother's occupation",
+          "value": 90.0,
+          "shap": 0.1344,
+          "effect": "raises P(Dropout)"
+        },
+        {
+          "feature": "Curricular units 1st sem (approved)",
+          "value": 0.0,
+          "shap": 0.1338,
+          "effect": "raises P(Dropout)"
+        },
+        {
+          "feature": "Curricular units 2nd sem (grade)",
+          "value": 0.0,
+          "shap": 0.0856,
+          "effect": "raises P(Dropout)"
+        },
+        {
+          "feature": "Curricular units 1st sem (without evaluations)",
+          "value": 2.0,
+          "shap": 0.0818,
+          "effect": "raises P(Dropout)"
+        },
+        {
+          "feature": "Unemployment rate",
+          "value": 7.6,
+          "shap": -0.0653,
+          "effect": "lowers P(Dropout)"
+        },
+        {
+          "feature": "Father's occupation",
+          "value": 3.0,
+          "shap": 0.0371,
+          "effect": "raises P(Dropout)"
+        },
+        {
+          "feature": "Application order",
+          "value": 1.0,
+          "shap": -0.0201,
+          "effect": "lowers P(Dropout)"
+        },
+        {
+          "feature": "Curricular units 1st sem (grade)",
+          "value": 0.0,
+          "shap": -0.0186,
+          "effect": "lowers P(Dropout)"
+        },
+        {
+          "feature": "Scholarship holder",
+          "value": 1.0,
+          "shap": -0.0168,
+          "effect": "lowers P(Dropout)"
+        }
+      ],
+      "group_attention_rollout": {
+        "Macro-econ.": 0.1661,
+        "Sem-1": 0.1293,
+        "Financial": 0.1246,
+        "Family": 0.1233,
+        "Demographic": 0.1185,
+        "Enrollment": 0.1176,
+        "Sem-2": 0.1118,
+        "Prior edu.": 0.1089
+      },
+      "attention_branch_gate_mean": 0.3729,
+      "explanation_ms": 153.4
+    }
+  }
+}
