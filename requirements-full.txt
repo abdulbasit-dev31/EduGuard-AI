@@ -1,0 +1,14 @@
+# Everything: training, the PyTorch reference engine, figures, reports and tests.
+# Pinned versions used for every reported number (CPU is enough).
+-r requirements.txt
+torch==2.7.1
+scikit-learn==1.6.1
+PyYAML==6.0.2
+shap==0.54.1
+# Figures and reports
+matplotlib==3.10.3
+reportlab==4.4.4
+pypdf==6.4.1
+# Tests (tests/test_api.py, tests/test_inference.py, tests/test_numpy_runtime.py)
+httpx==0.29.0
+pytest==9.2.0

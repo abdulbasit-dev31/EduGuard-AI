@@ -28,42 +28,67 @@ and every checkpoint must name the same preprocessor SHA-256 it was trained with
 configs/uci697_codebook.json only supplies human-readable labels. No training
 module is imported and data/raw/data.csv is never opened (main() and
 tests/test_inference.py assert this).
+
+Two engines run the same files (BACKEND, or EDUGUARD_BACKEND=torch|numpy):
+
+    torch   PyTorch + scikit-learn, the reference used for every reported number
+    numpy   src/numpy_runtime.py: NumPy only, for the Vercel deployment where PyTorch does
+            not fit. Chosen automatically when PyTorch or scikit-learn is not installed.
+            tests/test_numpy_runtime.py checks it against torch on all 664 test students.
 """
 
 import argparse
 import ast
 import hashlib
+import importlib.util
 import json
 import math
+import os
 import sys
 from collections import OrderedDict
+from functools import cache
 from pathlib import Path
 from threading import Lock
 from time import perf_counter_ns, time
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
     # `python src/inference.py` puts src/ first on sys.path. Use the project root instead.
     sys.path[0] = str(ROOT)
 
-import joblib
 import numpy as np
 import pandas as pd
-import torch
-from torch import nn
 
-from src.baselines.models import BASELINES, build_model, count_parameters, logits_only
-from src.explainability import aggregate_to_raw, expected_gradients, expected_probabilities
+from src import numpy_runtime
 from src.input_validation import InputValidationError, RecordValidator, load_json, parse_csv_bytes
-from src.proposed_model import (
-    GROUP_SHORT_NAMES, SEMANTIC_GROUPS, attention_rollout, encoded_feature_owners, load_proposed_checkpoint,
+# Pure NumPy/Python helpers, identical for both engines (the group lists are read from
+# src/proposed_model.py itself; tests/test_numpy_runtime.py checks the rest against PyTorch).
+from src.numpy_runtime import (
+    BASELINES, GROUP_SHORT_NAMES, SEMANTIC_GROUPS, aggregate_to_raw, encoded_feature_owners,
 )
 
 __all__ = [
-    "BaselinePredictor", "InputValidationError", "ModelPredictor", "ModelRegistry", "ArtifactError",
+    "BACKEND", "BaselinePredictor", "InputValidationError", "ModelPredictor", "ModelRegistry", "ArtifactError",
     "UnknownModelError", "LOW_CONFIDENCE_THRESHOLD", "PROPOSED_KEY", "MODEL_INFO", "code_map",
     "parse_csv_bytes", "save_explanation_plot",
 ]
+
+BACKENDS = ("torch", "numpy")
+
+
+def default_backend():
+    """EDUGUARD_BACKEND if set; otherwise torch when PyTorch and scikit-learn are installed, else numpy."""
+    wanted = os.environ.get("EDUGUARD_BACKEND", "").strip().lower()
+    if wanted:
+        if wanted not in BACKENDS:
+            raise ValueError(f"EDUGUARD_BACKEND must be one of {BACKENDS}, not {wanted!r}.")
+        return wanted
+    installed = all(importlib.util.find_spec(name) is not None for name in ("torch", "sklearn"))
+    return "torch" if installed else "numpy"
+
+
+BACKEND = default_backend()
 
 SAVED = ROOT / "saved_models"
 PREPROCESSORS = SAVED / "preprocessors"
@@ -128,15 +153,128 @@ def _ms(start, end):
     return round((end - start) / 1e6, 3)
 
 
-class LogitsOnly(nn.Module):
-    """TabNet returns (logits, mask entropy); SHAP and softmax need logits only."""
+# ================================================================== engines
+@cache
+def _torch():
+    """PyTorch-side modules, imported only when a torch engine is built (never on Vercel)."""
+    import joblib
+    import torch
+    from torch import nn
+
+    from src.baselines.models import build_model, count_parameters, logits_only
+    from src.explainability import expected_gradients, expected_probabilities
+    from src.proposed_model import attention_rollout, load_proposed_checkpoint
+
+    class LogitsOnly(nn.Module):
+        """TabNet returns (logits, mask entropy); SHAP and softmax need logits only."""
+
+        def __init__(self, model):
+            super().__init__()
+            self.model = model
+
+        def forward(self, features):
+            return logits_only(self.model(features))
+
+    return SimpleNamespace(
+        joblib=joblib, torch=torch, LogitsOnly=LogitsOnly, build_model=build_model,
+        count_parameters=count_parameters, expected_gradients=expected_gradients,
+        expected_probabilities=expected_probabilities, attention_rollout=attention_rollout,
+        load_proposed_checkpoint=load_proposed_checkpoint)
+
+
+def _set_threads(backend, threads):
+    if backend == "torch":
+        _torch().torch.set_num_threads(threads)
+
+
+class _TorchEngine:
+    """A PyTorch network behind the small interface the predictors use."""
 
     def __init__(self, model):
-        super().__init__()
-        self.model = model
+        t = _torch()
+        self.model = model.eval()
+        self.explainable = t.LogitsOnly(self.model).eval()
+        self.params = t.count_parameters(self.model)
 
-    def forward(self, features):
-        return logits_only(self.model(features))
+    def probabilities(self, encoded):
+        t = _torch()
+        with t.torch.inference_mode():
+            return self.explainable(t.torch.from_numpy(encoded)).softmax(dim=1).numpy()
+
+    def base_values(self, background):
+        return _torch().expected_probabilities(self.explainable, background)
+
+    def attributions(self, encoded, background, steps):
+        return _torch().expected_gradients(self.explainable, encoded, background, steps=steps)
+
+    def details(self, encoded):
+        t = _torch()
+        with t.torch.inference_mode():
+            _, details = self.model(t.torch.from_numpy(encoded), return_details=True)
+        attention = details["attention"]
+        return {"attention": [weights.numpy() for weights in attention],
+                "rollout": t.attention_rollout(attention).numpy() if attention else None,
+                "gate": None if details["gate"] is None else details["gate"].numpy()}
+
+    def warm_up(self, background):
+        t = _torch()
+        with t.torch.inference_mode():
+            for _ in range(5):  # warm up kernels so the first request is not penalised
+                self.explainable(t.torch.from_numpy(background[:1]))
+
+
+class _NumpyEngine:
+    """The same network in src/numpy_runtime.py (no PyTorch)."""
+
+    def __init__(self, model):
+        self.model = self.explainable = model
+        self.params = model.parameter_count()
+
+    def probabilities(self, encoded):
+        return self.model.probabilities(encoded)
+
+    def base_values(self, background):
+        return numpy_runtime.expected_probabilities(self.model, background)
+
+    def attributions(self, encoded, background, steps):
+        return numpy_runtime.expected_gradients(self.model, encoded, background, steps=steps)
+
+    def details(self, encoded):
+        details = self.model.details(encoded)
+        attention = details["attention"]
+        return {"attention": attention,
+                "rollout": numpy_runtime.attention_rollout(attention) if attention else None,
+                "gate": details["gate"]}
+
+    def warm_up(self, background):
+        self.model.probabilities(background[:1])
+
+
+def _load_proposed(backend, path):
+    if backend == "torch":
+        model, checkpoint = _torch().load_proposed_checkpoint(path)
+        return _TorchEngine(model), checkpoint
+    model, checkpoint = numpy_runtime.load_proposed_checkpoint(path)
+    return _NumpyEngine(model), checkpoint
+
+
+def _read_baseline(backend, path):
+    """The checkpoint dict, and a function that builds the network from it."""
+    if backend == "torch":
+        t = _torch()
+        data = t.torch.load(path, map_location="cpu", weights_only=True)
+
+        def build(key):
+            model = t.build_model(key, data["input_dim"])
+            model.load_state_dict(data["state_dict"], strict=True)
+            return _TorchEngine(model)
+    else:
+        data, storage_of = numpy_runtime.read_checkpoint(path)
+
+        def build(key):
+            model = numpy_runtime.build_model(key, data["input_dim"], len(data["classes"]))
+            return _NumpyEngine(model.load_state_dict(data["state_dict"], strict=True, storage_of=storage_of))
+    return data, build
 
 
 # =================================================================== shared
@@ -147,7 +285,11 @@ class SharedArtifacts:
     encoding that the training pipeline produced (same fitted scaler and encoder).
     """
 
-    def __init__(self, preprocessor_dir=PREPROCESSORS, manifest_path=MANIFEST, verify_checksums=True):
+    def __init__(self, preprocessor_dir=PREPROCESSORS, manifest_path=MANIFEST, verify_checksums=True,
+                 backend=None):
+        self.backend = backend or BACKEND
+        if self.backend not in BACKENDS:
+            raise ValueError(f"backend must be one of {BACKENDS}.")
         self.directory = Path(preprocessor_dir)
         self.manifest_path = Path(manifest_path)
         self.manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
@@ -167,7 +309,10 @@ class SharedArtifacts:
         self.schema = json.loads((self.directory / "feature_schema.json").read_text(encoding="utf-8"))
         class_map = json.loads((self.directory / "class_map.json").read_text(encoding="utf-8"))
         self.class_names = [name for name, _ in sorted(class_map.items(), key=lambda item: item[1])]
-        self.preprocessor = joblib.load(self.directory / "preprocessor.pkl")
+        if self.backend == "torch":
+            self.preprocessor = _torch().joblib.load(self.directory / "preprocessor.pkl")
+        else:   # the same fitted parameters, read and applied without scikit-learn
+            self.preprocessor = numpy_runtime.load_preprocessor(self.directory / "preprocessor.pkl")
         self.preprocessor_sha256 = expected["preprocessor.pkl"]
         self.background = np.load(self.directory / "shap_background.npy").astype(np.float32)
         self.raw_features = list(self.schema["raw_features"])
@@ -267,25 +412,23 @@ class _NetworkPredictor:
 
     key = None
 
-    def _setup(self, model, shared, weights_path, record, shap_samples, checkpoint_provenance):
+    def _setup(self, engine, shared, weights_path, record, shap_samples, checkpoint_provenance):
         self.shared = shared
-        self.model = model.eval()
-        self.explainable = LogitsOnly(self.model).eval()
+        self.engine = engine
+        self.model, self.explainable = engine.model, engine.explainable
         self.weights_path = Path(weights_path)
         self.record = record
         self.shap_samples = shap_samples
-        self.params = count_parameters(self.model)
+        self.params = engine.params
         trained_with = (checkpoint_provenance or {}).get("preprocessor_sha256")
         if trained_with and trained_with != shared.preprocessor_sha256:
             raise ArtifactError(
                 f"{self.weights_path.name} was trained with a different preprocessor "
                 f"({trained_with[:12]}...) than the one being served ({shared.preprocessor_sha256[:12]}...).")
         self.preprocessing_parity = bool(trained_with == shared.preprocessor_sha256)
-        self.base_values = expected_probabilities(self.explainable, shared.background)
+        self.base_values = engine.base_values(shared.background)
         self._cache, self._lock = OrderedDict(), Lock()
-        with torch.inference_mode():
-            for _ in range(5):  # warm up kernels so the first request is not penalised
-                self.explainable(torch.from_numpy(shared.background[:1]))
+        engine.warm_up(shared.background)
 
     # Legacy attributes used by Lab 4 scripts and the Colab notebook.
     @property
@@ -327,10 +470,9 @@ class _NetworkPredictor:
         return self.shared.encode(frame)
 
     # ------------------------------------------------------------- prediction
-    @torch.inference_mode()
     def forward(self, encoded):
         """Class probabilities for already-encoded rows."""
-        return self.explainable(torch.from_numpy(encoded)).softmax(dim=1).numpy()
+        return self.engine.probabilities(encoded)
 
     def predict_proba(self, raw_input):
         """Class probabilities for one or many raw records (no explanation)."""
@@ -403,7 +545,7 @@ class _NetworkPredictor:
             return cached
         started = perf_counter_ns()
         steps = SHAP_STEPS.get(self.key, 16)
-        values = expected_gradients(self.explainable, encoded, self.background, steps=steps)
+        values = self.engine.attributions(encoded, self.background, steps)
         raw = aggregate_to_raw(values, self.owners, self.raw_features)[0]       # [36, classes]
         names, target = self.class_names, self.class_names[index]
         contributions = raw[:, index]
@@ -470,6 +612,7 @@ class _NetworkPredictor:
             "sha256": self.record["sha256"],
             "verified": bool(self.shared.verify_checksums),
             "preprocessing_parity": self.preprocessing_parity,
+            "engine": self.shared.backend,
             "best_val_epoch": self.record.get("best_val_epoch"),
             "best_val_macro_f1": self.record.get("best_val_macro_f1"),
             "explainers": self.explainers,
@@ -485,20 +628,21 @@ class ModelPredictor(_NetworkPredictor):
     explainers = ("Expected Gradients SHAP", "Attention rollout", "Fusion gate")
 
     def __init__(self, model_dir=SAVED / "proposed", preprocessor_dir=PREPROCESSORS,
-                 manifest_path=MANIFEST, verify_checksums=True, shap_samples=200, threads=1, shared=None):
-        torch.set_num_threads(threads)
-        shared = shared or SharedArtifacts(preprocessor_dir, manifest_path, verify_checksums)
+                 manifest_path=MANIFEST, verify_checksums=True, shap_samples=200, threads=1, shared=None,
+                 backend=None):
+        shared = shared or SharedArtifacts(preprocessor_dir, manifest_path, verify_checksums, backend)
+        _set_threads(shared.backend, threads)
         weights = Path(model_dir) / "best_model.pt"
         record = shared.manifest["proposed"]
         if not weights.is_file():
             raise ArtifactError(f"Missing saved weights {relative(weights)}.")
         if verify_checksums and file_sha256(weights) != record["sha256"]:
             raise ArtifactError("best_model.pt does not match the SHA-256 in weights_manifest.json.")
-        model, checkpoint = load_proposed_checkpoint(weights)
+        engine, checkpoint = _load_proposed(shared.backend, weights)
         self.config = checkpoint["config"]
         if checkpoint["classes"] != shared.class_names or self.config["input_dim"] != shared.schema["input_dim"]:
             raise ArtifactError("The checkpoint does not match the saved preprocessors.")
-        self._setup(model, shared, weights, record, shap_samples, checkpoint.get("provenance"))
+        self._setup(engine, shared, weights, record, shap_samples, checkpoint.get("provenance"))
         if self.params != record["params"]:
             raise ArtifactError("Parameter count differs from weights_manifest.json.")
 
@@ -508,11 +652,10 @@ class ModelPredictor(_NetworkPredictor):
             self.shared.directory / name for name in self.shared.files] + [CODEBOOK]
 
     def extra_explanation(self, encoded):
-        with torch.inference_mode():
-            _, details = self.model(torch.from_numpy(encoded), return_details=True)
+        details = self.engine.details(encoded)
         extra = {}
         if details["attention"]:
-            relevance = attention_rollout(details["attention"])[0].numpy()
+            relevance = details["rollout"][0]
             names = self.config["group_names"]
             extra["group_attention_rollout"] = {
                 GROUP_SHORT_NAMES.get(name, name): round(float(value), 4)
@@ -522,12 +665,12 @@ class ModelPredictor(_NetworkPredictor):
                  "fields": SEMANTIC_GROUPS.get(name, []), "relevance": round(float(value), 4)}
                 for name, value in zip(names, relevance)]
             extra["attention_maps"] = [
-                [[[round(float(v), 4) for v in row] for row in head] for head in layer[0].numpy()]
+                [[[round(float(v), 4) for v in row] for row in head] for head in layer[0]]
                 for layer in details["attention"]]
             extra["attention_tokens"] = ["CLS"] + [GROUP_SHORT_NAMES.get(name, name) for name in names]
         gate = details["gate"]
         if gate is not None:
-            values = gate[0].numpy()
+            values = gate[0]
             extra["attention_branch_gate_mean"] = round(float(values.mean()), 4)
             extra["gate_values"] = [round(float(v), 4) for v in values]
         return extra
@@ -537,12 +680,12 @@ class BaselinePredictor(_NetworkPredictor):
     """One Lab 3 baseline restored from saved_models/baselines/ without the training pipeline."""
 
     def __init__(self, key, shared=None, weights_dir=SAVED / "baselines", verify_checksums=True,
-                 shap_samples=200, threads=1):
+                 shap_samples=200, threads=1, backend=None):
         if key not in BASELINES:
             raise UnknownModelError(key)
-        torch.set_num_threads(threads)
         self.key = key
-        shared = shared or SharedArtifacts(verify_checksums=verify_checksums)
+        shared = shared or SharedArtifacts(verify_checksums=verify_checksums, backend=backend)
+        _set_threads(shared.backend, threads)
         label, filename, _ = BASELINES[key]
         record = shared.manifest["models"][key]
         path = Path(weights_dir) / filename
@@ -550,14 +693,12 @@ class BaselinePredictor(_NetworkPredictor):
             raise ArtifactError(f"Missing saved weights for {label}: {relative(path)}.")
         if verify_checksums and (path.stat().st_size != record["bytes"] or file_sha256(path) != record["sha256"]):
             raise ArtifactError(f"Checkpoint size or SHA-256 mismatch for {label}.")
-        data = torch.load(path, map_location="cpu", weights_only=True)
+        data, build = _read_baseline(shared.backend, path)
         if (data["model"] != key or data["classes"] != shared.class_names
                 or data["input_dim"] != shared.schema["input_dim"]
                 or data["best_epoch"] != record["best_val_epoch"]):
             raise ArtifactError(f"Checkpoint metadata mismatch for {label}.")
-        model = build_model(key, data["input_dim"])
-        model.load_state_dict(data["state_dict"], strict=True)
-        self._setup(model, shared, path, record, shap_samples, data.get("provenance"))
+        self._setup(build(key), shared, path, record, shap_samples, data.get("provenance"))
         if self.params != record["params"]:
             raise ArtifactError(f"Parameter count mismatch for {label}.")
 
@@ -566,10 +707,11 @@ class BaselinePredictor(_NetworkPredictor):
 class ModelRegistry:
     """All five networks loaded ONCE, sharing one verified preprocessor."""
 
-    def __init__(self, verify_checksums=True, shap_samples=200, threads=1):
+    def __init__(self, verify_checksums=True, shap_samples=200, threads=1, backend=None):
         started = perf_counter_ns()
-        torch.set_num_threads(threads)
-        self.shared = SharedArtifacts(verify_checksums=verify_checksums)
+        self.shared = SharedArtifacts(verify_checksums=verify_checksums, backend=backend)
+        self.backend = self.shared.backend
+        _set_threads(self.backend, threads)
         self.models = OrderedDict()
         self.models[PROPOSED_KEY] = ModelPredictor(shared=self.shared, verify_checksums=verify_checksums,
                                                    shap_samples=shap_samples, threads=threads)
@@ -764,8 +906,12 @@ CODE_TARGETS = (
     ("Weights", "All five models loaded once", "src/inference.py", "ModelRegistry.__init__"),
     ("Explainability", "SHAP for each prediction (Expected Gradients, fixed path grid)", "src/explainability.py",
      "expected_gradients"),
-    ("Explainability", "Raw-field SHAP: one-hot columns summed per field", "src/explainability.py", "aggregate_to_raw"),
+    ("Explainability", "Raw-field SHAP: one-hot columns summed per field", "src/numpy_runtime.py", "aggregate_to_raw"),
     ("Explainability", "Attention rollout", "src/proposed_model.py", "attention_rollout"),
+    ("Deployment", "Engine choice: PyTorch or NumPy", "src/inference.py", "default_backend"),
+    ("Deployment", "Checkpoint reader without PyTorch", "src/numpy_runtime.py", "read_checkpoint"),
+    ("Deployment", "Preprocessor without scikit-learn", "src/numpy_runtime.py", "NumpyPreprocessor"),
+    ("Deployment", "Input gradients for SHAP without PyTorch", "src/numpy_runtime.py", "Tape"),
     ("Validation", "Field rules (hard errors)", "src/input_validation.py", "field_rules"),
     ("Validation", "Training-range and consistency warnings", "src/input_validation.py",
      "RecordValidator.check_values"),

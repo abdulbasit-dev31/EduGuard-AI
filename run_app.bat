@@ -6,11 +6,11 @@ setlocal
 cd /d "%~dp0"
 set "PY=.venv\Scripts\python.exe"
 if exist "%PY%" goto run
-echo [EduGuard] First run: creating .venv and installing requirements.txt (needs internet once).
+echo [EduGuard] First run: creating .venv and installing requirements-full.txt (needs internet once).
 python -m venv .venv
 if errorlevel 1 goto nopython
 "%PY%" -m pip install --upgrade pip
-"%PY%" -m pip install -r requirements.txt
+"%PY%" -m pip install -r requirements-full.txt
 if errorlevel 1 goto failed
 :run
 "%PY%" app\run.py %*

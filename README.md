@@ -22,7 +22,7 @@ Two more screens support the viva: **06 Architecture & audit** (interactive tens
 
 ## Run it
 
-Windows, from the project folder (first run creates `.venv` and installs `requirements.txt`; later runs start in about 5 seconds):
+Windows, from the project folder (first run creates `.venv` and installs `requirements-full.txt`; later runs start in about 5 seconds):
 
 ```bat
 run_app.bat
@@ -33,10 +33,12 @@ Or by hand, on any OS with Python 3.11 to 3.13:
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-full.txt
 python app/run.py                 # opens http://127.0.0.1:8000
-python -m pytest                  # 58 tests: API, stress files, inference parity, decoupling
+python -m pytest                  # 106 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
 ```
+
+`requirements-full.txt` is everything (PyTorch, training, reports, tests). `requirements.txt` is only what the web app needs; it is the file Vercel installs (see *Live deployment* below).
 
 `python app/run.py --host 0.0.0.0` lets phones on the same Wi-Fi open the demo. If port 8000 is taken, the launcher reuses a running EduGuard server or moves to the next free port.
 
@@ -51,7 +53,24 @@ Keyboard: `1` to `8` switch screens, `D` switches Simple / Detailed, `P` toggles
 - **`app/main.py`** builds one `ModelRegistry` in FastAPI's `lifespan()` hook. `/health` reports `load_count = 1` for the life of the process, the SHA-256 check of every weight file, and `forbidden_modules_imported = []`, which proves that no training module (`train_proposed`, `ablation_study`, `losses`, `data_pipeline`, ...) was imported.
 - **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
+- **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
 - **`app/static/`** has no framework and no CDN. Every chart is SVG written by hand in `charts.js`, so the demo works offline.
+
+### Live deployment (Vercel)
+
+The web app is deployed on Vercel as one Python function (`app/main.py`), built from this repository's `main` branch on every push.
+
+**Why there is a second engine.** A Vercel function may be at most 500 MB, and PyTorch alone installs to about 5.4 GB on Linux (the first build stopped with `LAMBDA_SIZE_EXCEEDED`). Inference does not need PyTorch: the five networks are small (36k to 216k parameters), so `src/numpy_runtime.py` runs their forward pass, the Expected Gradients SHAP (with a small reverse-mode gradient tape) and the attention rollout in NumPy. It reads the **same** files: `.pt` checkpoints through a reader that only accepts tensors and plain values, and `preprocessor.pkl` without scikit-learn, after the same SHA-256 checks against `weights_manifest.json`.
+
+**Same answers.** On all 664 test-split students the two engines give the same predicted class for all five models (so the same accuracy), probabilities within 6e-6 and SHAP values within 3e-7 (SG-FusionNet, MLP, Residual MLP) or 1e-4 (1D-CNN and TabNet, whose max-pooling and sparsemax have kinks). Preprocessing is byte-identical and all 30 checkpoints are read value-for-value. `tests/test_numpy_runtime.py` re-checks this on every test run. Every number in the reports was produced with PyTorch.
+
+| File | Purpose |
+| --- | --- |
+| `requirements.txt` | the six packages the server needs (NumPy, pandas, joblib, FastAPI, Uvicorn, python-multipart); about 95 MB installed |
+| `.python-version` | Python 3.13 on Vercel |
+| `vercel.json` | leaves data, docs, tests, figures, logs, ablation checkpoints and PDFs out of the function |
+
+The engine is picked when the server starts: PyTorch if PyTorch and scikit-learn are installed, otherwise NumPy; `EDUGUARD_BACKEND=numpy` or `torch` forces one. To try the deployed setup locally: `set EDUGUARD_BACKEND=numpy` (PowerShell: `$env:EDUGUARD_BACKEND="numpy"`), then `python app/run.py`. Screen 08 (Detailed) shows which engine answered. Differences on Vercel: the first request after an idle period starts the function (a few seconds; the models load in about 0.6 s), and an uploaded CSV may be at most 4.5 MB.
 
 ### The proposed model: SG-FusionNet (52,099 parameters)
 
@@ -157,14 +176,14 @@ All eight screenshots show the default *Simple* view at 1440 × 900; press `D` i
 | Folder | Contents |
 | --- | --- |
 | `configs/` | `config.yaml` (split, training protocol, SG-FusionNet settings), `uci697_codebook.json` (labels for every coded value) |
-| `src/` | data pipeline, baselines, SG-FusionNet, loss, training, tuning, ablation, evaluation, explainability, **inference**, input validation |
+| `src/` | data pipeline, baselines, SG-FusionNet, loss, training, tuning, ablation, evaluation, explainability, **inference**, input validation, `numpy_runtime.py` (PyTorch-free engine for the deployment) |
 | `saved_models/` | `proposed/best_model.pt`, `baselines/*.pt`, 25 ablation checkpoints, `preprocessors/`, `weights_manifest.json` (bytes, SHA-256, provenance) |
 | `experiments/` | every result table (`lab3_*`, `lab4_*`), figures, logs, `dashboard/benchmarks.json` |
 | `app/` | `main.py` (FastAPI), `run.py` (launcher), `static/` (HTML, CSS, JavaScript, SVG) |
 | `samples/` | `unseen_student.json`, `unseen_students.csv`, `demo_students.json`, `stress_tests/` |
-| `tests/` | `test_api.py`, `test_inference.py` |
+| `tests/` | `test_api.py`, `test_inference.py`, `test_numpy_runtime.py` (NumPy engine against PyTorch) |
 | `docs/` | viva guides, release notes, figures, screenshots |
-| project root | `Final_Project_Report.pdf` (Lab Terminal), `Lab3_Technical_Report.pdf`, `Lab4_Experiment_Ablation_Report.pdf`, `run_app.bat`, `run_app.ps1`, Colab notebook |
+| project root | `Final_Project_Report.pdf` (Lab Terminal), `Lab3_Technical_Report.pdf`, `Lab4_Experiment_Ablation_Report.pdf`, `run_app.bat`, `run_app.ps1`, Colab notebook, `requirements.txt` (web app), `requirements-full.txt` (everything), `vercel.json`, `.python-version` |
 
 ## Reproduce from scratch
 
@@ -188,7 +207,7 @@ python src/inference.py --model all      # command-line inference, no web server
 - One public dataset from one Portuguese institution (UCI 697). The model has not been validated on students from another university, and the macro-economic fields only take a handful of values.
 - Enrolled is the hard class: recall 0.55 on test. One in five predictions is flagged as low confidence; those need a human look.
 - SHAP values explain the model, not the student. They show what the network relies on, which is not the same as what causes dropout.
-- The app is a single-process demo server without authentication. It is not meant to hold real student records.
+- The app is a single-process demo server without authentication. It is not meant to hold real student records. The public Vercel copy keeps no data: requests are answered and forgotten.
 
 ## Data, licence and authorship
 

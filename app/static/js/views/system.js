@@ -79,7 +79,7 @@ const ROUTES = [
     key: 'GET /health', method: 'GET', path: '/health', nodes: ['registry', 'forbidden'],
     plain: 'Is the server up, and were the models loaded once?',
     served: 'Counters and timings from app.state plus registry metadata; checks sys.modules for the training modules on every call. Never written to the request log.',
-    response: ['status', 'models_loaded', 'load_count', 'loaded_at', 'uptime_s', 'startup_ms', 'registry_load_ms', 'checksums_verified', 'torch_threads', 'forbidden_modules_imported', 'requests', 'recent', 'versions'],
+    response: ['status', 'models_loaded', 'load_count', 'loaded_at', 'uptime_s', 'startup_ms', 'registry_load_ms', 'checksums_verified', 'engine', 'torch_threads', 'forbidden_modules_imported', 'requests', 'recent', 'versions'],
   },
   {
     key: 'GET /schema', method: 'GET', path: '/schema', nodes: ['registry'],
@@ -443,6 +443,13 @@ function renderFacts() {
   });
 }
 
+// "PyTorch, 1 thread" locally; "NumPy" on the Vercel deployment, where PyTorch does not fit.
+function engineLabel(hl) {
+  if (hl.engine === 'numpy') return 'NumPy';
+  if (hl.engine === 'torch') return hl.torch_threads == null ? 'PyTorch' : `PyTorch, ${hl.torch_threads} thread${hl.torch_threads === 1 ? '' : 's'}`;
+  return DASH;
+}
+
 // Detailed only: the secondary numbers the old KPI strip carried.
 function renderMini() {
   if (!el.mini) return;
@@ -458,7 +465,7 @@ function renderMini() {
     item('status', h('span.sys-mini-value', `"${hl.status}"`)),
     item('registry build', h('span.sys-mini-value', secs(hl.registry_load_ms))),
     item('uptime', el.uptime),
-    item('torch threads', h('span.sys-mini-value', hl.torch_threads == null ? DASH : String(hl.torch_threads))),
+    item('engine', h('span.sys-mini-value', engineLabel(hl))),
     item('requests logged', h('span.sys-mini-value', fmt.int(sum(Object.values(hl.requests || {}))))),
     item('GET /health round trip', h('span.sys-mini-value', fmt.ms(S.healthRt))));
 }
@@ -1122,7 +1129,9 @@ function renderRuntime() {
       note = env ? 'not recorded offline' : S.envErr ? 'offline run unknown' : 'checking offline run';
     } else {
       state = 'offline';
-      note = 'offline run; /health does not report it';
+      note = hl.engine === 'numpy' && (k === 'torch' || k === 'scikit_learn')
+        ? 'not needed: this server runs the NumPy engine'
+        : 'offline run; /health does not report it';
     }
     return h('div.sys-ver', { dataset: { state } },
       h('span.sys-ver-name', label),

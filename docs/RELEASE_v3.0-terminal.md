@@ -12,8 +12,13 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 | Validation of raw input and CSV files | `src/input_validation.py`, `configs/uci697_codebook.json`, `saved_models/preprocessors/input_profile.json` |
 | Benchmark data for the Benchmarks screen | `src/export_dashboard.py` → `experiments/dashboard/benchmarks.json`, `samples/demo_students.json` |
 | Stress-test files | `src/make_stress_samples.py` → `samples/stress_tests/` |
-| Tests | `pytest.ini`, `tests/` (58 tests) |
+| Tests | `pytest.ini`, `tests/` (106 tests) |
+| Live deployment (Vercel) | `src/numpy_runtime.py` (the same models without PyTorch), `requirements.txt` (web app only), `requirements-full.txt` (everything), `.python-version`, `vercel.json`, `tests/test_numpy_runtime.py` |
 | Documents | `README.md` (portfolio), `Final_Project_Report.pdf` / `.docx`, `docs/VIVA_GUIDE_FINAL.md`, `docs/figures/system_architecture.svg`, `docs/screenshots/` |
+
+### Live deployment on Vercel
+
+The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch made the function 5.4 GB, and the limit is 500 MB. The server now has two engines that read the same stored files. PyTorch is used wherever it is installed (every reported number comes from it). The NumPy engine in `src/numpy_runtime.py` is used on Vercel; the deployed function is about 95 MB. On all 664 test students both engines predict the same class with all five models; `tests/test_numpy_runtime.py` holds the checks. `/health` reports the `engine`, and screen 08 shows it in Detailed mode.
 
 ### Interface pass for the class demo
 
@@ -27,7 +32,7 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 Run these from the project root; all must pass.
 
 ```bash
-python -m pytest                     # 58 passed
+python -m pytest                     # 106 passed
 python src/inference.py --model all --no-explain   # five predictions, "Decoupling check passed"
 python app/run.py                    # opens the app; 08 System shows 5 models, load_count 1
 ```
@@ -49,7 +54,8 @@ A split that matches the code (see `docs/VIVA_GUIDE_FINAL.md`, "Git commit audit
 # Member A: serving backend
 git add app/main.py app/run.py app/__init__.py src/inference.py src/explainability.py src/input_validation.py \
         configs/uci697_codebook.json saved_models/weights_manifest.json saved_models/preprocessors/input_profile.json \
-        src/build_input_profile.py requirements.txt pytest.ini tests/ run_app.bat run_app.ps1
+        src/build_input_profile.py src/numpy_runtime.py requirements.txt requirements-full.txt .python-version vercel.json \
+        pytest.ini tests/ run_app.bat run_app.ps1
 git commit -m "serve: FastAPI app, model registry loaded once, input validation and tests"
 
 # Member B: web frontend

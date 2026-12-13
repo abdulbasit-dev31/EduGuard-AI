@@ -10,7 +10,7 @@ This is the team's script for the class demo and the defense. The rubric weights
 4. Leave the rail switch on **Simple** for the class: every screen shows only the answer, the main chart and one short sentence. When the examiner asks a technical question, press **D** (or click **Detailed**): parameter counts, timings, input fingerprints, code references and raw API JSON appear in place, on every screen. Press **D** again to go back.
 5. Turn Wi-Fi off once and reload: the app still works, because nothing comes from the internet.
 6. Keep `samples/stress_tests/` open in File Explorer for the unseen-file test.
-7. Run `python -m pytest` once; it should end with `58 passed`.
+7. Run `python -m pytest` once; it should end with `106 passed`.
 
 ## 30-second opening
 
@@ -69,22 +69,26 @@ Screen 06 shows this table live from `GET /audit` in Detailed mode (press **D**)
 | Loss | Class-balanced weights (Cui et al.) | `src/losses.py:9-15` | `class_balanced_weights` |
 | Training | Training loop + early stopping | `src/train_proposed.py:91-172` | `train_model` |
 | Preprocessing | Preprocessor fitted on the train split | `src/data_pipeline.py:153-212` | `prepare` |
-| Preprocessing | Same preprocessor applied at inference | `src/inference.py:228-230` | `SharedArtifacts.encode` |
-| Preprocessing | Parity check: checkpoint vs served preprocessor | `src/inference.py:270-288` | `_NetworkPredictor._setup` |
-| Weights | SHA-256 check of preprocessors | `src/inference.py:150-178` | `SharedArtifacts.__init__` |
+| Preprocessing | Same preprocessor applied at inference | `src/inference.py:373-375` | `SharedArtifacts.encode` |
+| Preprocessing | Parity check: checkpoint vs served preprocessor | `src/inference.py:415-431` | `_NetworkPredictor._setup` |
+| Weights | SHA-256 check of preprocessors | `src/inference.py:288-323` | `SharedArtifacts.__init__` |
 | Weights | Load proposed checkpoint | `src/proposed_model.py:393-400` | `load_proposed_checkpoint` |
-| Weights | Load + verify a baseline checkpoint | `src/inference.py:539-562` | `BaselinePredictor.__init__` |
-| Weights | All five models loaded once | `src/inference.py:569-582` | `ModelRegistry.__init__` |
+| Weights | Load + verify a baseline checkpoint | `src/inference.py:682-703` | `BaselinePredictor.__init__` |
+| Weights | All five models loaded once | `src/inference.py:710-724` | `ModelRegistry.__init__` |
 | Explainability | SHAP for each prediction (Expected Gradients, fixed path grid) | `src/explainability.py:52-88` | `expected_gradients` |
-| Explainability | Raw-field SHAP: one-hot columns summed per field | `src/explainability.py:100-102` | `aggregate_to_raw` |
+| Explainability | Raw-field SHAP: one-hot columns summed per field | `src/numpy_runtime.py:101-103` | `aggregate_to_raw` |
 | Explainability | Attention rollout | `src/proposed_model.py:337-349` | `attention_rollout` |
+| Deployment | Engine choice: PyTorch or NumPy | `src/inference.py:80-88` | `default_backend` |
+| Deployment | Checkpoint reader without PyTorch | `src/numpy_runtime.py:190-210` | `read_checkpoint` |
+| Deployment | Preprocessor without scikit-learn | `src/numpy_runtime.py:253-325` | `NumpyPreprocessor` |
+| Deployment | Input gradients for SHAP without PyTorch | `src/numpy_runtime.py:538-716` | `Tape` |
 | Validation | Field rules (hard errors) | `src/input_validation.py:64-90` | `field_rules` |
 | Validation | Training-range and consistency warnings | `src/input_validation.py:327-382` | `RecordValidator.check_values` |
 | Validation | CSV upload parsing | `src/input_validation.py:171-232` | `parse_csv_bytes` |
-| Web app | Start-up: registry built once | `app/main.py:91-114` | `lifespan` |
-| Web app | POST /predict | `app/main.py:359-365` | `predict` |
-| Web app | POST /compare | `app/main.py:369-375` | `compare` |
-| Web app | Error handlers (no tracebacks) | `app/main.py:193-198` | `unhandled_error` |
+| Web app | Start-up: registry built once | `app/main.py:102-127` | `lifespan` |
+| Web app | POST /predict | `app/main.py:375-381` | `predict` |
+| Web app | POST /compare | `app/main.py:385-391` | `compare` |
+| Web app | Error handlers (no tracebacks) | `app/main.py:206-211` | `unhandled_error` |
 
 What to say for each:
 
@@ -92,6 +96,7 @@ What to say for each:
 - **Loss:** `ClassBalancedFocalLoss` weights each class by `(1 - β) / (1 - β^n_c)` (Cui et al.) and multiplies the cross-entropy by `(1 - p_t)^γ` (Lin et al.); β = 0.999, γ = 1.
 - **Preprocessing parity:** the server encodes with the same `preprocessor.pkl` the models were trained with. Each checkpoint stores that file's SHA-256, and `_NetworkPredictor._setup` refuses to serve a checkpoint trained with a different one. `tests/test_inference.py` shows the web path reproduces the offline test probabilities.
 - **Weight loading:** `ModelRegistry.__init__` runs once inside `lifespan()`; every file is checked against `weights_manifest.json` before `torch.load(..., weights_only=True)`. `/health` shows `load_count = 1`.
+- **Deployment:** the live website on Vercel cannot hold PyTorch (5.4 GB against a 500 MB limit), so it runs the same weight files through `src/numpy_runtime.py`. `default_backend` picks the engine; `read_checkpoint` reads the `.pt` files without PyTorch and refuses anything that is not a tensor or a plain value; `Tape` computes the input gradients SHAP needs. On all 664 test students it predicts the same class as PyTorch.
 
 ## Numbers to remember
 
@@ -108,7 +113,7 @@ What to say for each:
 | Low-confidence flag (0.60, tuned on validation) | test: 20.8 % flagged, accuracy 47.1 % flagged vs 83.1 % confident |
 | Ablation (5 seeds) | B attention −0.013 Macro-F1 (4/5); C dense branch −0.050 Dropout recall (4/5); D focal loss −0.055 Enrolled recall (4/5); E grouping −0.024 Dropout recall (4/5) |
 | Serving (laptop CPU) | 18 ms per prediction round trip; 0.29 s with SHAP; five models 20 ms; 664-row CSV × 5 models ≈ 0.5 s; start-up ≈ 3 s |
-| Tests | 58 pytest tests; 15 stress files + 9 API stress cases |
+| Tests | 106 pytest tests (48 of them compare the NumPy engine with PyTorch); 15 stress files + 9 API stress cases |
 
 ## Viva questions (two per member; practise all of them)
 

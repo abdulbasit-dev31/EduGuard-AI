@@ -2164,9 +2164,9 @@ function envPanel() {
           h('td', h('code', r.k.replace('_', '-'))),
           h('td.mono', r.a ?? '—'),
           h('td.mono', r.b ?? '—'),
-          h('td.c', r.a != null && r.b != null ? checkMark(r.a === r.b, 'Same version') : h('span.small.muted', 'one side only'))))))),
+          h('td.c', r.a != null && r.b != null ? checkMark(r.a === r.b, 'Same version') : h('span.small.muted', S.health?.engine === 'numpy' && r.b == null && (r.k === 'torch' || r.k === 'scikit_learn') ? 'not needed' : 'one side only'))))))),
       h('div.bm-capbox',
-        tcap(TBL.env, `${match} of ${both.length} packages recorded on both sides have the same version.${S.health ? ` The server uses ${S.health.torch_threads} torch thread${S.health.torch_threads === 1 ? '' : 's'}.` : ''}`, 'GET /benchmarks · environment; GET /health · versions')),
+        tcap(TBL.env, `${match} of ${both.length} packages recorded on both sides have the same version.${S.health ? (S.health.engine === 'numpy' ? ' This server runs the NumPy engine, which needs neither PyTorch nor scikit-learn and gives the same predictions.' : ` The server uses ${S.health.torch_threads} torch thread${S.health.torch_threads === 1 ? '' : 's'}.`) : ''}`, 'GET /benchmarks · environment; GET /health · versions')),
     ],
   });
 }

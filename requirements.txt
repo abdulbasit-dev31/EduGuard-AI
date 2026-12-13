@@ -1,19 +1,10 @@
-# Core ML stack (CPU is enough; pinned versions used for every reported number)
-torch==2.7.1
+# The web app and the inference CLI. Vercel installs exactly this file.
+# Without PyTorch and scikit-learn the server runs its NumPy engine (src/numpy_runtime.py),
+# which reads the same saved weights and preprocessor and gives the same predictions.
+# Training, the PyTorch reference engine, reports and tests: requirements-full.txt
 numpy==2.2.6
 pandas==2.2.3
-scikit-learn==1.6.1
 joblib==1.5.1
-PyYAML==6.0.2
-shap==0.54.1
-# Figures and reports
-matplotlib==3.10.3
-reportlab==4.4.4
-pypdf==6.4.1
-# Web app (Track A: FastAPI backend + HTML/CSS/JS frontend in app/)
 fastapi==0.168.0
 uvicorn==0.56.0
 python-multipart==0.0.34
-# Tests (tests/test_api.py, tests/test_inference.py)
-httpx==0.29.0
-pytest==9.2.0

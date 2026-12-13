@@ -10,6 +10,8 @@ Rules this module follows:
 * ONE ModelRegistry is built in lifespan() when the server starts. It loads and
   SHA-256-verifies the five stored models and the shared preprocessor once and
   serves every request with them.
+* The engine is PyTorch where it is installed and NumPy elsewhere (the Vercel
+  deployment): same files, same predictions (src/inference.py, BACKEND).
 * app/ contains no training code and never opens data/.
 * Every error reaches the browser as JSON {"error": {...}}, never as a traceback.
 
@@ -38,6 +40,7 @@ import uuid
 from collections import Counter, deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Optional
 
@@ -55,7 +58,7 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.inference import (
-    FORBIDDEN_MODULES, LOW_CONFIDENCE_THRESHOLD, MODEL_ORDER, PROPOSED_KEY, ArtifactError,
+    BACKEND, FORBIDDEN_MODULES, LOW_CONFIDENCE_THRESHOLD, MODEL_ORDER, PROPOSED_KEY, ArtifactError,
     InputValidationError, ModelRegistry, UnknownModelError, code_map, parse_csv_bytes,
 )
 
@@ -75,6 +78,14 @@ if not log.handlers:
     handler.setFormatter(logging.Formatter("%(asctime)s  %(levelname)-7s %(message)s", "%H:%M:%S"))
     log.addHandler(handler)
     log.setLevel(logging.INFO)
+
+
+def package_version(name):
+    """Installed version of a package, or None when it is not installed (e.g. PyTorch on Vercel)."""
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
 
 
 def error_body(status, code, message, issues=None, hint=None, **extra):
@@ -100,8 +111,10 @@ async def lifespan(app):
         state.registry = ModelRegistry()          # the ONLY place stored weights are loaded
         state.load_count += 1
         warm = json.loads(DEFAULT_STUDENT.read_text(encoding="utf-8"))
-        for key in state.registry.models:          # first SHAP call imports shap; do it now
-            state.registry.predict(key, warm, explain=True, top_k=5)
+        # One end-to-end prediction per model before the first request. PyTorch also runs the explanation
+        # once to warm its kernels; the NumPy engine has nothing to warm, which keeps a Vercel cold start short.
+        for key in state.registry.models:
+            state.registry.predict(key, warm, explain=state.registry.backend == "torch", top_k=5)
     except (ArtifactError, OSError, ValueError) as exc:
         state.load_error = str(exc)
         log.error("Models were NOT loaded: %s", exc)
@@ -266,14 +279,17 @@ def health(request: Request):
         "startup_ms": state.startup_ms,
         "registry_load_ms": None if reg is None else reg.load_ms,
         "checksums_verified": None if reg is None else reg.verify_checksums,
-        "torch_threads": None if reg is None else reg.threads,
+        "engine": BACKEND if reg is None else reg.backend,
+        "torch_threads": None if reg is None or reg.backend != "torch" else reg.threads,
         "forbidden_modules_imported": [name for name in FORBIDDEN_MODULES if name in sys.modules],
         "benchmarks_available": state.benchmarks is not None,
         "requests": dict(state.counters),
         "recent": list(state.requests)[-25:][::-1],
         "versions": {"python": platform.python_version(), "fastapi": fastapi.__version__,
-                     "torch": __import__("torch").__version__, "numpy": __import__("numpy").__version__,
-                     "scikit_learn": __import__("sklearn").__version__},
+                     # only what the running engine imports: no PyTorch or scikit-learn on the NumPy engine
+                     "torch": package_version("torch") if "torch" in sys.modules else None,
+                     "numpy": package_version("numpy"), "pandas": package_version("pandas"),
+                     "scikit_learn": package_version("scikit-learn") if "sklearn" in sys.modules else None},
     }
 
 
