@@ -1,0 +1,162 @@
+# EduGuard AI | Lab Terminal demo and viva guide (v3.0-terminal)
+
+This is the team's script for the class demo and the defense. The rubric weights: Web 25 %, Model and benchmark 25 %, Ablation and error analysis 15 %, Code and report 10 %, Viva and stress test 25 %.
+
+## Before the session (10 minutes earlier)
+
+1. Double-click `run_app.bat` (or run `python app/run.py`). The browser opens `http://127.0.0.1:8000`.
+2. Check the bottom of the left rail: **"5 models live · Loaded once at hh:mm · Start-up about 3 s"**. If it says *offline*, read the terminal window: the message names the file that failed its checksum.
+3. Press **P** for presenter mode (bigger type for the projector). Press **?** to show the shortcut list once, so you know it is there.
+4. Leave the rail switch on **Simple** for the class: every screen shows only the answer, the main chart and one short sentence. When the examiner asks a technical question, press **D** (or click **Detailed**): parameter counts, timings, input fingerprints, code references and raw API JSON appear in place, on every screen. Press **D** again to go back.
+5. Turn Wi-Fi off once and reload: the app still works, because nothing comes from the internet.
+6. Keep `samples/stress_tests/` open in File Explorer for the unseen-file test.
+7. Run `python -m pytest` once; it should end with `58 passed`.
+
+## 30-second opening
+
+> Universities usually notice a dropout too late. EduGuard AI reads the 36 fields a university already has after the first year and estimates whether the student will drop out, stay enrolled past the normal time, or graduate. Our model, SG-FusionNet, turns 8 groups of related fields into tokens, lets them interact through self-attention, mixes that with a small dense network through a learned gate, and is trained with a class-balanced focal loss for the minority Enrolled class. Everything you will see is served live by one FastAPI process that loaded the five trained networks once, at start-up, and never trains anything.
+
+## Live demo script (about 9 minutes)
+
+| Time | Screen | Do | Say |
+| --- | --- | --- | --- |
+| 0:00 | **01 Predict** | Click the example chip *No units passed*. | "A real test student who passed 0 of 7 units in each semester. SG-FusionNet says Dropout (93 %), the Residual MLP from Lab 3 says Dropout (99 %). Both models received the same student." (F1, F2) |
+| 0:30 | 01 Predict | In **What if?**, drag *Semester 2 → Units passed* from 0 to 7 (the average grade fills in at 12). | "The answer moves while I drag: each step is a live call without SHAP, about 20 ms; when I let go, the full answer with SHAP comes back. The Residual MLP jumps to Graduate (90 %), but SG-FusionNet says Enrolled with only 40 % and shows *Unsure: refer to an advisor*. One good semester after a failed one looks like a slow student, not a sure graduate." (F1, F3) |
+| 1:15 | 01 Predict | Point at the coloured slider tracks, hover one. | "Each track is coloured by what our model would answer at that value, with everything else fixed: one batch call of about 100 what-if rows. You can see where the answer flips before you move anything." |
+| 1:45 | 01 Predict | Drag *Semester 1 → Units passed* to 7. | "Now both say Graduate (85 % and 99 %)." Then point at **Why this answer?**: "the longest bars are the fields that moved this student's probability most, computed now, for this student." (F3) |
+| 2:15 | 01 Predict | Click the **Borderline** chip; press **D** once. | "Both models are below 60 %, so both say *Unsure*, and they disagree. In Detailed mode you see the exact margin, the 0.60 threshold (tuned on validation, not test), the forward-pass time and the input fingerprint that proves both models got the same tensor." Press **D** again. (F2, F3) |
+| 3:00 | **02 Compare** | Show the same student through all five models. | "One validation pass, one encoding pass, five models. Majority vote, probabilities and forward-pass time per model." (F2) |
+| 3:45 | **03 Batch CSV** | Load *01 valid UCI semicolon*, then *Try a broken file → missing columns*. | "A whole file works; a bad file gets a clear message that names the missing columns, never a traceback." (F1, F5) |
+| 4:45 | **04 Benchmarks** | Overview table, then click a cell of the confusion matrix, then *ROC curves* → Enrolled. | "Same 664 test students for all five models. We are best on Macro-F1, ROC-AUC, PR-AUC and Enrolled recall; the Residual MLP keeps the best accuracy. One seed is within noise, five seeds favour us." (F4) |
+| 5:45 | 04 Benchmarks | Press **D** (Detailed shows the Calibration, Training and Literature tabs), open *Calibration* and move the threshold slider; press **D** again afterwards. | "At 0.60 we flag about a fifth of students; accuracy on them is 47 % against 83 % on the rest. That is why the warning exists." |
+| 6:30 | **05 Ablation** | Click variant B, then C. | "Removing attention costs the most Macro-F1. Removing the dense branch does not lower Macro-F1, but it costs Dropout recall. We report that honestly." |
+| 7:15 | **06 Architecture** | Press **T** to trace a real student through the network, then click the *Gate* block. Press **D**. | "The strip above the diagram says how this student's answer was mixed, for example 37 % from the attention branch and 63 % from the dense branch." After D: "Now you see the live tensor shapes, the parameter count of every block and the exact file and line in the code." Press **D** again. |
+| 8:00 | **07 Stress test** | Press **Run all**. | "24 cases, 15 files and 9 API calls: every one gets the expected status code and a readable message; zero server errors, zero tracebacks." (F5) |
+| 8:40 | **08 System** | Point to *loaded once* and *forbidden modules: none*. | "The weights were loaded once. No training module is imported by the server; that is checked at start-up." |
+
+Keys: `1` to `8` jump between screens, `Ctrl+Enter` predicts, `D` simple / detailed, `P` presenter mode.
+
+## Unseen stress test playbook (defense step 2)
+
+| The examiner does | What happens | Where |
+| --- | --- | --- |
+| Types an outlier (age 95, 45 units, grade 199) | 200 with warnings ("outside the training range", "inconsistent") next to the prediction; the prediction is still shown, with a caution. | 01 Predict, 07 Outlier builder |
+| Types an impossible value (age 120, Debtor 3, text in a number) | 422: an alert names the field and the reason, the field turns red under *All 36 fields* (the tab gets a red dot), and the last good prediction stays visible but greyed. Several bad fields are reported together. | 01 Predict |
+| Uploads a photo renamed to .csv | 415 `not_csv`: "This file is a PNG image, not a CSV text file. Export the sheet as CSV (UTF-8) and try again." | 03 Batch, 07 Stress |
+| Uploads an Excel file | 415 `unsupported_file_type` with the hint *File > Save As > CSV UTF-8*. | 03 Batch |
+| Uploads an empty file or only a header | 400 `empty_file` / `no_rows`. | 03 Batch |
+| Deletes columns from a valid CSV | 422 `missing_fields`, listing each missing column (with a "did you mean" when the name is close). | 03 Batch |
+| Uploads a file with broken bytes | 400 `corrupted_file`. | 03 Batch |
+| Switches baseline / proposed on the same input | *Model* and *Compare with* selectors on 01 Predict, or the model switches on 02 Compare; in Detailed mode the input fingerprint proves identical input. | 01, 02 |
+| Gives a file of their own | Drop it on the *Bring your own file* zone in 07 Stress test or on 03 Batch; nothing on the server needs to change. | 07 |
+
+All 15 prepared files and their expected answers are listed in `samples/stress_tests/README.md`; `tests/test_api.py` checks them automatically.
+
+## Live code and weight audit (defense step 3)
+
+Screen 06 shows this table live from `GET /audit` in Detailed mode (press **D**); the line numbers below were generated from the same function (`src/inference.py: code_map`).
+
+| Area | What to show | File : lines | Symbol |
+| --- | --- | --- | --- |
+| Model | Semantic group tokenizer | `src/proposed_model.py:175-191` | `GroupTokenizer` |
+| Model | Multi-head self-attention | `src/proposed_model.py:194-213` | `MultiHeadSelfAttention` |
+| Model | Transformer block (pre-LayerNorm) | `src/proposed_model.py:216-240` | `TransformerBlock` |
+| Model | Residual dense branch | `src/proposed_model.py:243-262` | `ResidualDenseBranch` |
+| Model | Gated fusion | `src/proposed_model.py:265-274` | `GatedFusion` |
+| Model | SG-FusionNet forward pass | `src/proposed_model.py:311-334` | `SGFusionNet.forward` |
+| Model | Ablation switches (variants A-E) | `src/proposed_model.py:97-128` | `VARIANTS` |
+| Loss | Class-balanced focal loss | `src/losses.py:18-37` | `ClassBalancedFocalLoss` |
+| Loss | Class-balanced weights (Cui et al.) | `src/losses.py:9-15` | `class_balanced_weights` |
+| Training | Training loop + early stopping | `src/train_proposed.py:91-172` | `train_model` |
+| Preprocessing | Preprocessor fitted on the train split | `src/data_pipeline.py:153-212` | `prepare` |
+| Preprocessing | Same preprocessor applied at inference | `src/inference.py:228-230` | `SharedArtifacts.encode` |
+| Preprocessing | Parity check: checkpoint vs served preprocessor | `src/inference.py:270-288` | `_NetworkPredictor._setup` |
+| Weights | SHA-256 check of preprocessors | `src/inference.py:150-178` | `SharedArtifacts.__init__` |
+| Weights | Load proposed checkpoint | `src/proposed_model.py:393-400` | `load_proposed_checkpoint` |
+| Weights | Load + verify a baseline checkpoint | `src/inference.py:539-562` | `BaselinePredictor.__init__` |
+| Weights | All five models loaded once | `src/inference.py:569-582` | `ModelRegistry.__init__` |
+| Explainability | SHAP for each prediction (Expected Gradients, fixed path grid) | `src/explainability.py:52-88` | `expected_gradients` |
+| Explainability | Raw-field SHAP: one-hot columns summed per field | `src/explainability.py:100-102` | `aggregate_to_raw` |
+| Explainability | Attention rollout | `src/proposed_model.py:337-349` | `attention_rollout` |
+| Validation | Field rules (hard errors) | `src/input_validation.py:64-90` | `field_rules` |
+| Validation | Training-range and consistency warnings | `src/input_validation.py:327-382` | `RecordValidator.check_values` |
+| Validation | CSV upload parsing | `src/input_validation.py:171-232` | `parse_csv_bytes` |
+| Web app | Start-up: registry built once | `app/main.py:91-114` | `lifespan` |
+| Web app | POST /predict | `app/main.py:359-365` | `predict` |
+| Web app | POST /compare | `app/main.py:369-375` | `compare` |
+| Web app | Error handlers (no tracebacks) | `app/main.py:193-198` | `unhandled_error` |
+
+What to say for each:
+
+- **Model blocks:** `GroupTokenizer` makes one token per semantic group; `TransformerBlock` is pre-LayerNorm MHSA + FFN; `ResidualDenseBranch` is the global view; `GatedFusion` is `g * attention + (1 - g) * dense`.
+- **Loss:** `ClassBalancedFocalLoss` weights each class by `(1 - β) / (1 - β^n_c)` (Cui et al.) and multiplies the cross-entropy by `(1 - p_t)^γ` (Lin et al.); β = 0.999, γ = 1.
+- **Preprocessing parity:** the server encodes with the same `preprocessor.pkl` the models were trained with. Each checkpoint stores that file's SHA-256, and `_NetworkPredictor._setup` refuses to serve a checkpoint trained with a different one. `tests/test_inference.py` shows the web path reproduces the offline test probabilities.
+- **Weight loading:** `ModelRegistry.__init__` runs once inside `lifespan()`; every file is checked against `weights_manifest.json` before `torch.load(..., weights_only=True)`. `/health` shows `load_count = 1`.
+
+## Numbers to remember
+
+| Item | Value |
+| --- | --- |
+| Data | UCI 697, 4,424 students, 36 raw fields → 129 encoded; split 3,096 / 664 / 664 (seed 42), no overlap |
+| Parameters | SG-FusionNet 52,099; MLP 75,523; Residual MLP 215,811; 1D-CNN 48,131; TabNet 36,008 |
+| Test Macro-F1 (seed 42) | ours 0.705; Residual MLP 0.701; MLP 0.697; 1D-CNN 0.665; TabNet 0.623 |
+| 5-seed Macro-F1 | ours 0.719 ± 0.013; MLP 0.707 ± 0.012; Residual MLP 0.696 ± 0.016 |
+| Bootstrap P(ours better), single seed | vs Residual MLP 0.59, vs MLP 0.71 (within noise); vs 1D-CNN 0.98, vs TabNet 1.00 |
+| ROC-AUC / PR-AUC | 0.885 / 0.769 (best of five) |
+| Enrolled recall | 0.546 (65 of 119), Residual MLP 0.429 (51 of 119) |
+| Calibration (ECE) | ours 0.066; MLP 0.129; Residual MLP 0.077; 1D-CNN 0.109; TabNet 0.024 |
+| Low-confidence flag (0.60, tuned on validation) | test: 20.8 % flagged, accuracy 47.1 % flagged vs 83.1 % confident |
+| Ablation (5 seeds) | B attention −0.013 Macro-F1 (4/5); C dense branch −0.050 Dropout recall (4/5); D focal loss −0.055 Enrolled recall (4/5); E grouping −0.024 Dropout recall (4/5) |
+| Serving (laptop CPU) | 18 ms per prediction round trip; 0.29 s with SHAP; five models 20 ms; 664-row CSV × 5 models ≈ 0.5 s; start-up ≈ 3 s |
+| Tests | 58 pytest tests; 15 stress files + 9 API stress cases |
+
+## Viva questions (two per member; practise all of them)
+
+**Model**
+
+1. *Why one token per group instead of one per feature (FT-Transformer)?* Related columns describe one concept (the 6 curricular-unit fields of a semester, all one-hot columns of a field). 8 tokens instead of 36 make attention cheaper (9×9 maps) and readable: we can say "semester 2 attended to finance".
+2. *What does the gate learn?* For each of the 32 channels a value g between 0 and 1 from both summaries; h = g·attention + (1 − g)·dense. Screen 06 shows the live gate values for a student.
+3. *Why focal loss with class-balanced weights?* Enrolled is 18 % of students. The class weights raise its share of the loss; the focal term down-weights easy, already-correct students. Ablation D shows Enrolled recall falls by 0.055 without it.
+4. *What does the CLS token do?* It is a learnable vector placed before the 8 group tokens; attention lets it gather information from every group, and its final state is the attention branch's summary [B, 32].
+
+**Evaluation**
+
+5. *Is the improvement significant?* Not on one seed against the MLP and Residual MLP (bootstrap P = 0.71 and 0.59). Over five seeds our mean Macro-F1 is the highest (0.719 ± 0.013). We report both.
+6. *Why Macro-F1 and not accuracy?* Accuracy rewards ignoring the Enrolled class; Macro-F1 weighs the three classes equally.
+7. *How did you choose 0.60?* On the validation split: below it, validation accuracy drops sharply (62 % flagged vs 83 % confident). The test split was never used to choose anything.
+8. *Which ablation surprised you?* Removing the dense branch (C) did not lower Macro-F1; it lowered Dropout recall and raised Enrolled recall, so it shifts errors. We kept it because missing a dropout is the costliest error.
+
+**Web app**
+
+9. *How do you know the weights are loaded only once?* `ModelRegistry()` is created in FastAPI's `lifespan()`; `/health` reports `load_count = 1` and the load time; a test asserts it after several requests.
+10. *How do you prove there is no training code in the app?* `tests/test_api.py` parses every file in `app/` and fails on optimizer, `.backward()`, `.step()` or training imports; at start-up the server checks `sys.modules` for training modules and shows the result on `/health`.
+11. *What happens with a wrong file?* The parser checks size, type (magic bytes), encoding, separator, header, duplicates and rows before any model runs, and returns one JSON error envelope that the page shows as an alert.
+12. *How do the baseline and proposed get the same input?* `/compare` validates and encodes the record once and feeds the same tensor to each model; the response carries one fingerprint for all.
+
+**Explainability and data**
+
+13. *How is SHAP computed?* Expected Gradients: integrate gradients from 100 training rows to the student along 16 points each, then sum the one-hot columns of each raw field. The base value plus the contributions equals the model's probability.
+14. *Do SHAP values show causes?* No. They show what the network relies on. Correlated fields share credit.
+15. *Could the model be unfair?* We have not audited it across gender, age or nationality; that is listed as a limitation.
+16. *What are the most common errors?* Enrolled confused with Dropout and Graduate (27 each); the five most confident errors depend on facts outside the 36 fields (later semesters, payment dates, personal reasons).
+
+## Git commit audit
+
+Marks scale with authorship, so each member should commit their own part under their own Git identity (`git config user.name` / `user.email`) before tagging `v3.0-terminal`. A split that matches the code:
+
+| Member | Owns | Suggested commits |
+| --- | --- | --- |
+| A | serving backend | `app/main.py`, `app/run.py`, `src/inference.py` (registry, audit), `src/input_validation.py`, `tests/` |
+| B | web frontend | `app/static/` (design system, charts, the eight screens), `docs/figures/system_architecture.svg`, screenshots |
+| C | evidence and documents | `src/export_dashboard.py`, `src/make_stress_samples.py`, `samples/`, `README.md`, `Final_Project_Report.*`, this guide |
+
+Commit in small steps with messages that say what changed (for example `serve: build ModelRegistry once in lifespan`, `ui: compare screen with five-model agreement`). See `docs/RELEASE_v3.0-terminal.md` for the tag commands.
+
+## If something goes wrong
+
+| Problem | Fix |
+| --- | --- |
+| Port 8000 busy | `run_app.bat` picks the next free port automatically and prints it. |
+| Browser shows an old page | `Ctrl+Shift+R` (the server sends no-cache headers, so this is rare). |
+| "Models unavailable" banner | Read the terminal message: a checksum or missing file. Restore `saved_models/` from Git. |
+| Projector too small | Press `P` for presenter mode, or `Ctrl` + `+`. |

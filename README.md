@@ -1,119 +1,197 @@
-# EduGuard AI | AIC380 Lab 3 + Lab 4
+# EduGuard AI
 
-EduGuard AI predicts whether a student will **Dropout**, stay **Enrolled** or **Graduate**, using the 36 fields of the public UCI 697 dataset (4,424 students). It uses one locked 70/15/15 split (3,096 / 664 / 664, seed 42).
+**Early warning for university dropout, with a model you can question.** EduGuard AI reads the 36 fields a university already holds about a student (enrolment, background, fees, first-year grades) and estimates whether the student will **drop out**, stay **enrolled** past the normal duration, or **graduate**. It also shows how confident it is and which fields drove the answer.
 
-- **Lab 3 (`v1.0-lab3`):** the data pipeline and four PyTorch baselines: MLP, Residual MLP, 1D-CNN and TabNet.
-- **Lab 4 (`v2.0-lab4`):** the proposed model **EduGuard SG-FusionNet**, an ablation study, a unified comparison, and a standalone inference engine with SHAP explanations.
+AIC380 Deep Learning · COMSATS University Islamabad, Attock Campus · release **`v3.0-terminal`** (Lab Terminal). Earlier releases: `v1.0-lab3` (data pipeline and four baselines), `v2.0-lab4` (proposed model, ablation, unified comparison).
 
-## Lab 4 results (identical 664-student test set, `src/metrics.py`)
+![The Predict screen: a real held-out student, the proposed model next to a baseline, and the SHAP explanation](docs/screenshots/01_predict.png)
 
-| Model | Params (M) | Acc | Macro-P | Macro-R | Macro-F1 | ROC-AUC | PR-AUC | Enrolled F1 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MLP | 0.076 | 0.758 | 0.701 | 0.693 | 0.697 | 0.875 | 0.735 | 0.485 |
-| Residual MLP | 0.216 | **0.768** | **0.706** | 0.697 | 0.701 | 0.872 | 0.750 | 0.460 |
-| 1D-CNN | 0.048 | 0.717 | 0.663 | 0.670 | 0.665 | 0.856 | 0.713 | 0.435 |
-| TabNet | 0.036 | 0.730 | 0.665 | 0.620 | 0.623 | 0.832 | 0.680 | 0.301 |
-| **SG-FusionNet (ours)** | 0.052 | 0.756 | **0.706** | **0.707** | **0.705** | **0.885** | **0.769** | **0.510** |
+## What the web app does
 
-The single-seed gain over Residual MLP is small and not statistically significant (paired bootstrap P = 0.59). To compare fairly, every model was retrained with 5 seeds (42–46). SG-FusionNet had the best mean on every metric:
+The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A). It loads five trained networks from `saved_models/` once, when the server starts, and never trains anything.
 
-| Model | Macro-F1 | Accuracy | ROC-AUC | PR-AUC | Enrolled F1 |
-| --- | --- | --- | --- | --- | --- |
-| MLP | 0.707 ± 0.012 | 0.765 | 0.884 | 0.758 | 0.498 |
-| Residual MLP | 0.696 ± 0.016 | 0.761 | 0.882 | 0.749 | 0.466 |
-| **SG-FusionNet** | **0.719 ± 0.013** | **0.766** | **0.888** | **0.767** | **0.523** |
+| Lab Terminal feature | Where to see it |
+| --- | --- |
+| **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file. |
+| **F2** Baseline vs proposed on the same input | **01 Predict** runs two models on the same validated record; **02 Compare models** runs all five. Both show that the server encoded the record once (same fingerprint for every model). |
+| **F3** Class, probability bars, latency, low-confidence warning, SHAP | Every result card. The warning appears below 0.60 confidence, a threshold chosen on the validation split. SHAP bars sit next to every prediction. |
+| **F4** Benchmarks | **04 Benchmarks**: the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, the validation-only tuning grid and the error analysis. |
+| **F5** Graceful validation | Wrong file types, empty files, missing or duplicate columns, corrupted bytes and impossible values all come back as a clear message in the page. **07 Stress test** runs 24 such cases in one click. |
 
-The full table, with all four baselines, is in `experiments/lab4_seed_robustness.csv`.
+Two more screens support the viva: **06 Architecture & audit** (interactive tensor diagram of SG-FusionNet that can trace a real student, plus the code and weight audit with file and line numbers) and **08 System & API** (live health, start-up timeline, request log, latency probe, API reference with ready-to-run curl and PowerShell calls).
 
-### Architecture (52,099 parameters)
+## Run it
 
-1. **Semantic group tokenizer.** The 36 raw fields form 8 domain groups: semester 1, semester 2, prior education, financial, demographic, enrollment, family and macro-economy. Each group becomes one 32-d token.
-2. **Group attention.** A CLS token plus 2 pre-LayerNorm Transformer blocks (4-head self-attention) model the interactions between groups.
-3. **Global view.** A residual dense branch reads all 129 encoded columns.
-4. **Fusion.** A sigmoid gate mixes the two views for each student, then a small classification head predicts the class.
-5. **Loss.** Training uses a class-balanced focal loss (β = 0.999, γ = 1) to help the weak Enrolled class.
+Windows, from the project folder (first run creates `.venv` and installs `requirements.txt`; later runs start in about 5 seconds):
 
-Hyper-parameters were chosen on validation data only (`experiments/lab4_validation_tuning.csv`).
+```bat
+run_app.bat
+```
 
-### Ablation (5-seed mean change when a component is removed)
-
-| Variant | What changes | Main effect |
-| --- | --- | --- |
-| B | multi-head self-attention removed | Macro-F1 −0.013 (4/5 seeds) |
-| C | residual dense branch + gate removed | Dropout recall −0.050 (4/5 seeds) |
-| D | plain cross-entropy instead of CB-Focal | Enrolled recall −0.055 (4/5 seeds) |
-| E | contiguous column chunks instead of semantic groups | Dropout recall −0.024 (4/5 seeds) |
-
-The required seed-42 table is in `experiments/lab4_ablation_table.csv`.
-
-## Run it on Google Colab
-
-Open `EduGuard_AI_Lab4_Colab.ipynb` in Colab (File → Upload notebook) and set `REPO_URL` to your public GitHub repository. Alternatively, leave `REPO_URL` empty and upload the project ZIP when the notebook asks for it. Then choose Runtime → Run all.
-
-- **`RETRAIN = False` (default):** reuses the trained weights stored in the repository.
-- **`RETRAIN = True`:** retrains SG-FusionNet and all 25 ablation runs from scratch (CPU, roughly 20–40 minutes).
-
-The last cell downloads the PDF report and a ZIP of all outputs.
-
-## Run locally
-
-Use Python 3.11–3.13 in a virtual environment. A CPU is sufficient.
+Or by hand, on any OS with Python 3.11 to 3.13:
 
 ```bash
-python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
-
-# Lab 3 (already done; checkpoints are in the repository)
-python -m src.baselines.verify_weights          # reloads the 4 baselines and reproduces their test scores
-
-# Lab 4
-python -m src.tune_proposed                     # optional: validation-only sweep (48 runs)
-python -m src.train_proposed                    # Task 1: saved_models/proposed/best_model.pt
-python -m src.architecture_diagram              # Task 1: layer-by-layer diagram with tensor shapes
-python -m src.ablation_study                    # Task 2: 5 variants x 5 seeds (add --from-saved to re-score saved weights)
-python -m src.seed_robustness                   # optional: 5-seed retraining of the baselines
-python -m src.evaluate_lab4                     # Task 3: master table, confusion/ROC/PR, SHAP, failure audit
-python src/inference.py                         # Task 4: standalone inference on samples/unseen_student.json
-python -m src.report_lab4                       # Lab4_Experiment_Ablation_Report.pdf
+python app/run.py                 # opens http://127.0.0.1:8000
+python -m pytest                  # 58 tests: API, stress files, inference parity, decoupling
 ```
 
-### Inference engine (Task 4)
+`python app/run.py --host 0.0.0.0` lets phones on the same Wi-Fi open the demo. If port 8000 is taken, the launcher reuses a running EduGuard server or moves to the next free port.
 
-`src/inference.py` defines `ModelPredictor`. It loads **only** `saved_models/proposed/best_model.pt` and `saved_models/preprocessors/`, and it verifies their SHA-256 checksums against `saved_models/weights_manifest.json`. It contains no training or dataset-loading code.
+**Simple / Detailed.** The switch at the bottom of the left rail (or the `D` key) sets how much each screen says. *Simple*, the default, shows the answer, the main chart and one plain sentence, for a class audience. *Detailed* adds the technical layer on every screen: parameter counts, timings, thresholds, input fingerprints, code references and the raw API JSON. The choice is remembered in the browser.
+
+Keyboard: `1` to `8` switch screens, `D` switches Simple / Detailed, `P` toggles presenter mode (larger type for a projector), `?` lists every shortcut, `Ctrl+Enter` re-runs a prediction.
+
+## How it is built
+
+![System architecture](docs/figures/system_architecture.svg)
+
+- **`app/main.py`** builds one `ModelRegistry` in FastAPI's `lifespan()` hook. `/health` reports `load_count = 1` for the life of the process, the SHA-256 check of every weight file, and `forbidden_modules_imported = []`, which proves that no training module (`train_proposed`, `ablation_study`, `losses`, `data_pipeline`, ...) was imported.
+- **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
+- **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
+- **`app/static/`** has no framework and no CDN. Every chart is SVG written by hand in `charts.js`, so the demo works offline.
+
+### The proposed model: SG-FusionNet (52,099 parameters)
+
+![SG-FusionNet tensor diagram](experiments/figures/lab4_architecture.png)
+
+1. **Semantic group tokens.** The 36 raw fields form 8 domain groups (semester 1, semester 2, prior education, finance, demographics, enrolment, family, macro-economy). Each group's encoded columns pass through their own linear layer to a 32-d token.
+2. **Group attention.** A learnable CLS token plus 2 pre-LayerNorm Transformer blocks with 4 heads let the groups interact: `[B, 9, 32]`.
+3. **Global view.** A residual dense branch reads all 129 columns: 129 → 64 → 64 (residual) → 32.
+4. **Gated fusion.** A sigmoid gate mixes the two views per feature: `h = g ⊙ h_attention + (1 − g) ⊙ h_dense`, then a small head gives 3 logits.
+5. **Loss.** Class-balanced focal loss (β = 0.999, γ = 1) to lift the minority Enrolled class.
+
+Hyper-parameters were picked on the validation split only (`experiments/lab4_validation_tuning.csv`, 16 configurations). The test split was used once, for the final numbers below.
+
+## Results
+
+All numbers come from the same locked 664-student test split (stratified 70/15/15 split of 4,424 students, seed 42, zero overlap between splits) and the same metric code (`src/metrics.py`).
+
+| Model | Params | Accuracy | Macro-P | Macro-R | Macro-F1 | ROC-AUC | PR-AUC | Enrolled recall | CPU ms / student |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| MLP | 75,523 | 0.758 | 0.701 | 0.693 | 0.697 | 0.875 | 0.735 | 0.479 | 0.14 |
+| Residual MLP | 215,811 | **0.768** | **0.706** | 0.697 | 0.701 | 0.872 | 0.750 | 0.429 | 0.28 |
+| 1D-CNN | 48,131 | 0.717 | 0.663 | 0.670 | 0.665 | 0.856 | 0.713 | 0.479 | 0.48 |
+| TabNet | 36,008 | 0.730 | 0.665 | 0.620 | 0.623 | 0.832 | 0.680 | 0.218 | 1.61 |
+| **SG-FusionNet (ours)** | 52,099 | 0.756 | **0.706** | **0.707** | **0.705** | **0.885** | **0.769** | **0.546** | 1.07 |
+
+What the table does and does not show:
+
+- The single-seed gain over the best baseline is small. A paired bootstrap (2,000 resamples) gives P(ours better) = 0.59 against the Residual MLP and 0.71 against the MLP, so those two differences are within noise. Against the 1D-CNN (0.98) and TabNet (1.00) the gain is clear.
+- Retrained with 5 seeds (42 to 46), SG-FusionNet has the best mean Macro-F1 (0.719 ± 0.013, against 0.707 ± 0.012 for the MLP and 0.696 ± 0.016 for the Residual MLP) and the best mean Enrolled recall (0.575). Full table: `experiments/lab4_seed_robustness.csv`.
+- Its probabilities are better calibrated than most baselines (expected calibration error 0.066; MLP 0.129, Residual MLP 0.077; TabNet is lower at 0.024 but less accurate).
+- The 0.60 low-confidence threshold was chosen on validation. On the test split it flags 20.8 % of students; accuracy is 47.1 % on the flagged ones and 83.1 % on the rest, so the flag means "check this one by hand".
+- Its cost: about 1 ms per student on one CPU thread, roughly 8 times the MLP, which is still negligible next to a web request.
+
+### Ablation (5 seeds per variant, change against the full model A)
+
+| Variant | What is removed | Macro-F1 | Seeds below A | Clearest effect |
+| --- | --- | ---: | ---: | --- |
+| B | multi-head self-attention | −0.013 | 4 of 5 | the largest Macro-F1 and accuracy loss |
+| C | residual dense branch + gate | +0.002 | 2 of 5 | Macro-F1 unchanged, but Dropout recall −0.050 (4 of 5 seeds) |
+| D | class-balanced focal loss (plain CE) | −0.005 | 4 of 5 | Enrolled recall −0.055 (4 of 5 seeds) |
+| E | semantic groups (contiguous chunks instead) | −0.002 | 2 of 5 | Dropout recall −0.024 (4 of 5 seeds) |
+
+Attention is the component that matters most for Macro-F1. The dense branch and the grouping do not raise Macro-F1 on their own; they mainly protect Dropout recall. The seed-42 table required by the lab is `experiments/lab4_ablation_table.csv`; the five failure cases and their root causes are in `experiments/lab4_failure_cases.csv`.
+
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | status, models loaded, `load_count`, checksums, forbidden-module check, request counters |
+| GET | `/models` | the five models: parameters, file, SHA-256, verified, preprocessing parity, test metrics |
+| GET | `/schema` | the 36 fields: type, allowed values, training range, semantic group |
+| GET | `/benchmarks` | every number on the Benchmarks and Ablation screens (built offline by `src/export_dashboard.py`) |
+| GET | `/samples` · `/stress` · `/template.csv` | demo students, stress-test files, an empty CSV template |
+| GET | `/audit` | where each model block, the loss, preprocessing and weight loading live in `src/` (file and line) |
+| POST | `/predict` | one model on one record: class, probabilities, confidence flag, latency, SHAP |
+| POST | `/compare` | the same record through 2 to 5 models, validated and encoded once |
+| POST | `/predict/batch` | a CSV file (`;`, `,` or tab; columns in any order; up to 2 MB and 5,000 rows) |
 
 ```bash
-python src/inference.py --input samples/unseen_student.json --plot experiments/figures/lab4_inference_example.png
-python src/inference.py --input samples/unseen_students.csv --no-explain
+curl -s http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+     -d "{\"model\": \"sg_fusionnet\", \"record\": $(cat samples/unseen_student.json)}"
 ```
 
-```python
-from src.inference import ModelPredictor
-predictor = ModelPredictor()
-result = predictor.predict({...36 raw UCI fields...})
-# {'prediction': 'Dropout', 'confidence': 0.93, 'probabilities': {...}, 'latency_ms': ..., 'explanation': {...}}
+Every failure has the same shape, so the page can show it as a message instead of a traceback:
+
+```json
+{"error": {"status": 422, "code": "invalid_values",
+  "message": "3 values need fixing before this student can be predicted.",
+  "issues": [{"field": "Admission grade", "code": "not_a_number", "message": "Admission grade must be a number; got 'abc'."},
+             {"field": "Debtor", "code": "not_binary", "message": "Debtor must be 0 or 1; got 3."},
+             {"field": "Age at enrollment", "code": "out_of_domain", "message": "Age at enrollment = 120 is impossible; expected a whole number from 15 to 100 years."}]}}
 ```
+
+## Stress tests
+
+`samples/stress_tests/` holds 15 prepared files for the "unseen stress test" in the viva; `tests/test_api.py` checks each one, and screen 07 runs them live.
+
+| File | Expected answer |
+| --- | --- |
+| `01_valid_uci_semicolon.csv`, `02_valid_comma_reordered.csv`, `13_excel_eu_decimals.csv` | 200: every row predicted (any separator, any column order, decimal commas) |
+| `03_missing_columns.csv` | 422 `missing_fields`, naming the 3 missing columns |
+| `04_empty.csv`, `05_header_only.csv` | 400 `empty_file` / `no_rows` |
+| `06_corrupted_bytes.csv`, `09_notes.txt` | 400 `corrupted_file` / `bad_csv` |
+| `07_photo_renamed.csv`, `08_spreadsheet.xlsx` | 415 `not_csv` / `unsupported_file_type` (with "save as CSV UTF-8" advice) |
+| `10_invalid_values.csv` | 200: 1 row predicted, 2 rows rejected with field-level reasons |
+| `11_outliers.csv`, `12_unseen_categories.csv` | 200 with warnings (outside the training range, never-seen codes) |
+| `14_duplicate_column.csv` | 422 `duplicate_field` |
+| `15_too_many_rows.csv` | 413 `too_many_rows` |
+
+## Screens
+
+| | |
+| --- | --- |
+| ![01 Predict](docs/screenshots/01_predict.png) **01 Predict**: *What if?* sliders on a student who passed no units. After 7 of 7 in semester 2 the Residual MLP says Graduate (90 %), SG-FusionNet says Enrolled (40 %) and asks for an advisor | ![02 Compare models](docs/screenshots/02_compare.png) **02 Compare models**: one student, five models, a 3–1–1 split vote |
+| ![03 Batch CSV](docs/screenshots/03_batch.png) **03 Batch CSV**: the 664 held-out students through all five models | ![04 Benchmarks](docs/screenshots/04_benchmarks.png) **04 Benchmarks**: every test metric, read from `GET /benchmarks` |
+| ![05 Ablation study](docs/screenshots/05_ablation.png) **05 Ablation study**: variant B (no attention) struck out of the diagram | ![06 Architecture & audit](docs/screenshots/06_architecture.png) **06 Architecture & audit**: a real student traced through the network |
+| ![07 Stress test](docs/screenshots/07_stress.png) **07 Stress test**: 24 of 24 bad inputs handled, 0 server errors | ![08 System & API](docs/screenshots/08_system.png) **08 System & API**: weights loaded once, nothing from training imported |
+
+All eight screenshots show the default *Simple* view at 1440 × 900; press `D` in the app for the *Detailed* view.
 
 ## Repository map
 
-| Item | Location |
+| Folder | Contents |
 | --- | --- |
-| Configuration (Lab 3 + Lab 4 settings) | `configs/config.yaml` |
-| Data pipeline, saved preprocessor, locked split | `src/data_pipeline.py`, `saved_models/preprocessors/` |
-| Lab 3 baselines and shared trainer | `src/baselines/`, `saved_models/baselines/` |
-| Proposed model and loss | `src/proposed_model.py`, `src/losses.py` |
-| Training and validation tuning | `src/train_proposed.py`, `src/tune_proposed.py` |
-| Ablation study (25 checkpoints) | `src/ablation_study.py`, `saved_models/ablations/` |
-| Unified evaluation, SHAP, failure audit | `src/evaluate_lab4.py`, `src/explainability.py`, `src/metrics.py` |
-| Seed robustness | `src/seed_robustness.py` |
-| Standalone inference | `src/inference.py`, `samples/` |
-| Weights, hashes, provenance | `saved_models/weights_manifest.json` |
-| Result tables and figures | `experiments/lab4_*.csv`, `experiments/lab4_*.json`, `experiments/figures/lab4_*.png` |
-| Reports | `Lab3_Technical_Report.pdf`, `Lab4_Experiment_Ablation_Report.pdf` |
-| Viva notes | `docs/VIVA_GUIDE.md`, `docs/VIVA_GUIDE_LAB4.md` |
-| Colab notebook | `EduGuard_AI_Lab4_Colab.ipynb` |
+| `configs/` | `config.yaml` (split, training protocol, SG-FusionNet settings), `uci697_codebook.json` (labels for every coded value) |
+| `src/` | data pipeline, baselines, SG-FusionNet, loss, training, tuning, ablation, evaluation, explainability, **inference**, input validation |
+| `saved_models/` | `proposed/best_model.pt`, `baselines/*.pt`, 25 ablation checkpoints, `preprocessors/`, `weights_manifest.json` (bytes, SHA-256, provenance) |
+| `experiments/` | every result table (`lab3_*`, `lab4_*`), figures, logs, `dashboard/benchmarks.json` |
+| `app/` | `main.py` (FastAPI), `run.py` (launcher), `static/` (HTML, CSS, JavaScript, SVG) |
+| `samples/` | `unseen_student.json`, `unseen_students.csv`, `demo_students.json`, `stress_tests/` |
+| `tests/` | `test_api.py`, `test_inference.py` |
+| `docs/` | viva guides, release notes, figures, screenshots |
+| project root | `Final_Project_Report.pdf` (Lab Terminal), `Lab3_Technical_Report.pdf`, `Lab4_Experiment_Ablation_Report.pdf`, `run_app.bat`, `run_app.ps1`, Colab notebook |
 
-## Data and release
+## Reproduce from scratch
 
-The data is the UCI *Predict Students' Dropout and Academic Success* dataset ([doi:10.24432/C5MC89](https://doi.org/10.24432/C5MC89), CC BY 4.0); attribution is in `data/README.md`.
+```bash
+python -m src.baselines.verify_weights   # Lab 3: reload the four baselines, reproduce their test scores
+python -m src.tune_proposed              # validation-only sweep
+python -m src.train_proposed             # SG-FusionNet -> saved_models/proposed/best_model.pt
+python -m src.ablation_study             # 5 variants x 5 seeds (--from-saved re-scores the saved weights)
+python -m src.seed_robustness            # 5-seed retraining of all models
+python -m src.evaluate_lab4              # unified comparison, curves, SHAP, failure audit
+python -m src.build_input_profile        # training ranges used for input warnings
+python -m src.export_dashboard           # experiments/dashboard/benchmarks.json and the demo students
+python -m src.make_stress_samples        # samples/stress_tests/
+python src/inference.py --model all      # command-line inference, no web server
+```
 
-The Lab 4 release tag is **`v2.0-lab4`**. Each member should commit their own part so that the Git history shows individual authorship. During the live check, run `python src/inference.py` from the repository root.
+`EduGuard_AI_Lab4_Colab.ipynb` runs the same steps on Google Colab, including the test suite and a live copy of the web app.
+
+## Limitations
+
+- One public dataset from one Portuguese institution (UCI 697). The model has not been validated on students from another university, and the macro-economic fields only take a handful of values.
+- Enrolled is the hard class: recall 0.55 on test. One in five predictions is flagged as low confidence; those need a human look.
+- SHAP values explain the model, not the student. They show what the network relies on, which is not the same as what causes dropout.
+- The app is a single-process demo server without authentication. It is not meant to hold real student records.
+
+## Data, licence and authorship
+
+Data: UCI *Predict Students' Dropout and Academic Success* ([doi:10.24432/C5MC89](https://doi.org/10.24432/C5MC89), CC BY 4.0); attribution in `data/README.md`.
+
+Release: tag **`v3.0-terminal`** (see `docs/RELEASE_v3.0-terminal.md`). Each team member commits their own part so that the Git history shows individual authorship.

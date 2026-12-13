@@ -1,0 +1,161 @@
+{
+  "description": "Stress-test files for the web app. expect_status is the HTTP status the API must return; expect_code the error code shown in the UI alert.",
+  "built_by": "src/make_stress_samples.py",
+  "cases": [
+    {
+      "file": "01_valid_uci_semicolon.csv",
+      "title": "Valid file, UCI format",
+      "kind": "valid",
+      "expect_status": 200,
+      "expect_code": null,
+      "detail": "Six held-out students in the original UCI layout: semicolon separator, Target column included.",
+      "expect": {
+        "valid": 6,
+        "invalid": 0
+      }
+    },
+    {
+      "file": "02_valid_comma_reordered.csv",
+      "title": "Valid file, other dialect",
+      "kind": "valid",
+      "expect_status": 200,
+      "expect_code": null,
+      "detail": "Comma separator, columns in reverse order, lower-case headers, no Target. Columns are matched by name.",
+      "expect": {
+        "valid": 4,
+        "invalid": 0
+      }
+    },
+    {
+      "file": "03_missing_columns.csv",
+      "title": "Missing columns",
+      "kind": "invalid",
+      "expect_status": 422,
+      "expect_code": "missing_fields",
+      "detail": "Course, GDP and Age at enrollment were deleted. The alert must name all three.",
+      "expect": {}
+    },
+    {
+      "file": "04_empty.csv",
+      "title": "Empty file",
+      "kind": "invalid",
+      "expect_status": 400,
+      "expect_code": "empty_file",
+      "detail": "A 0-byte file.",
+      "expect": {}
+    },
+    {
+      "file": "05_header_only.csv",
+      "title": "Header but no rows",
+      "kind": "invalid",
+      "expect_status": 400,
+      "expect_code": "no_rows",
+      "detail": "Only the header line.",
+      "expect": {}
+    },
+    {
+      "file": "06_corrupted_bytes.csv",
+      "title": "Corrupted bytes",
+      "kind": "invalid",
+      "expect_status": 400,
+      "expect_code": "corrupted_file",
+      "detail": "Binary noise with NUL bytes saved under a .csv name.",
+      "expect": {}
+    },
+    {
+      "file": "07_photo_renamed.csv",
+      "title": "Image renamed to .csv",
+      "kind": "invalid",
+      "expect_status": 415,
+      "expect_code": "not_csv",
+      "detail": "A real PNG image whose extension was changed to .csv; detected from its first bytes.",
+      "expect": {}
+    },
+    {
+      "file": "08_spreadsheet.xlsx",
+      "title": "Excel workbook",
+      "kind": "invalid",
+      "expect_status": 415,
+      "expect_code": "unsupported_file_type",
+      "detail": "An .xlsx file. The upload accepts CSV only and says how to export one.",
+      "expect": {}
+    },
+    {
+      "file": "09_notes.txt",
+      "title": "Plain text, not a table",
+      "kind": "invalid",
+      "expect_status": 400,
+      "expect_code": "bad_csv",
+      "detail": "A .txt file with prose and no separators.",
+      "expect": {}
+    },
+    {
+      "file": "10_invalid_values.csv",
+      "title": "Impossible values in some rows",
+      "kind": "rows",
+      "expect_status": 200,
+      "expect_code": null,
+      "detail": "Row 2 has age 120 and Debtor = 3; row 3 has a text grade and an empty GDP. Row 1 is fine. Bad rows are reported cell by cell and skipped; the good row is still scored.",
+      "expect": {
+        "valid": 1,
+        "invalid": 2
+      }
+    },
+    {
+      "file": "11_outliers.csv",
+      "title": "Outlier rows",
+      "kind": "rows",
+      "expect_status": 200,
+      "expect_code": null,
+      "detail": "Legal but extreme: age 95, admission grade 199, 45 enrolled units; and a row with more approved than enrolled units. Scored, with out-of-range and consistency warnings.",
+      "expect": {
+        "valid": 2,
+        "invalid": 0,
+        "warnings": true
+      }
+    },
+    {
+      "file": "12_unseen_categories.csv",
+      "title": "Unseen category codes",
+      "kind": "rows",
+      "expect_status": 200,
+      "expect_code": null,
+      "detail": "Course 9999, application mode 77 and nationality 999 never occur in training. They map to the encoder's rare bucket and are flagged.",
+      "expect": {
+        "valid": 2,
+        "invalid": 0,
+        "warnings": true
+      }
+    },
+    {
+      "file": "13_excel_eu_decimals.csv",
+      "title": "Excel export with decimal commas",
+      "kind": "valid",
+      "expect_status": 200,
+      "expect_code": null,
+      "detail": "European Excel style: semicolons and decimal commas (12,5). Parsed correctly.",
+      "expect": {
+        "valid": 2,
+        "invalid": 0
+      }
+    },
+    {
+      "file": "14_duplicate_column.csv",
+      "title": "Duplicate column",
+      "kind": "invalid",
+      "expect_status": 422,
+      "expect_code": "duplicate_field",
+      "detail": "The Course column appears twice, so the file is ambiguous.",
+      "expect": {}
+    },
+    {
+      "file": "15_too_many_rows.csv",
+      "title": "Too many rows",
+      "kind": "invalid",
+      "expect_status": 413,
+      "expect_code": "too_many_rows",
+      "detail": "5,001 rows; one upload is capped at 5,000.",
+      "expect": {}
+    }
+  ]
+}
