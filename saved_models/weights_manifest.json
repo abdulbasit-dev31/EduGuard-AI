@@ -404,5 +404,13 @@
         "sha256": "98a28b5e0c55190a4536232cc8f71f253252176cbce908dcec87d74af47b3bf9"
       }
     }
+  },
+  "serving": {
+    "input_profile.json": {
+      "sha256": "95b5370ca318a6872c55ea26abc94805d75ad873d5da790206021527fc7fe473",
+      "bytes": 32667,
+      "built_by": "src/build_input_profile.py",
+      "built_from": "train split only (3,096 rows), same rows as preprocessor.pkl"
+    }
   }
 }
