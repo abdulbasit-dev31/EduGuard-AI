@@ -191,3 +191,17 @@ def test_bad_backend_name_is_refused():
                          env={**os.environ, "EDUGUARD_BACKEND": "tensorflow"}, capture_output=True, text=True,
                          timeout=120)
     assert out.returncode != 0 and "EDUGUARD_BACKEND" in out.stderr
+
+
+def test_health_versions_match_the_offline_run(client, dashboard):
+    """/health reports each library the way the benchmark export recorded it (e.g. torch 2.7.1+cpu),
+    so screen 08 can say "same as offline run"; the NumPy engine reports None for PyTorch and scikit-learn."""
+    health = client.get("/health").json()
+    offline = dashboard["environment"]
+    for name in ("numpy", "pandas"):
+        assert health["versions"][name] == offline[name]
+    if health["engine"] == "torch":
+        assert health["versions"]["torch"] == offline["torch"]
+        assert health["versions"]["scikit_learn"] == offline["scikit_learn"]
+    else:
+        assert health["versions"]["torch"] is None and health["versions"]["scikit_learn"] is None

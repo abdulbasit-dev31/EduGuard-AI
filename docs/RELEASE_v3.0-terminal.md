@@ -12,7 +12,7 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 | Validation of raw input and CSV files | `src/input_validation.py`, `configs/uci697_codebook.json`, `saved_models/preprocessors/input_profile.json` |
 | Benchmark data for the Benchmarks screen | `src/export_dashboard.py` → `experiments/dashboard/benchmarks.json`, `samples/demo_students.json` |
 | Stress-test files | `src/make_stress_samples.py` → `samples/stress_tests/` |
-| Tests | `pytest.ini`, `tests/` (106 tests) |
+| Tests | `pytest.ini`, `tests/` (107 tests) |
 | Live deployment (Vercel) | `src/numpy_runtime.py` (the same models without PyTorch), `requirements.txt` (web app only), `requirements-full.txt` (everything), `.python-version`, `vercel.json`, `tests/test_numpy_runtime.py` |
 | Documents | `README.md` (portfolio), `Final_Project_Report.pdf` / `.docx`, `docs/VIVA_GUIDE_FINAL.md`, `docs/figures/system_architecture.svg`, `docs/screenshots/` |
 
@@ -32,7 +32,7 @@ The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch ma
 Run these from the project root; all must pass.
 
 ```bash
-python -m pytest                     # 106 passed
+python -m pytest                     # 107 passed
 python src/inference.py --model all --no-explain   # five predictions, "Decoupling check passed"
 python app/run.py                    # opens the app; 08 System shows 5 models, load_count 1
 ```

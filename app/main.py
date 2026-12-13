@@ -40,7 +40,6 @@ import uuid
 from collections import Counter, deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from importlib import metadata
 from pathlib import Path
 from typing import Any, Optional
 
@@ -80,12 +79,10 @@ if not log.handlers:
     log.setLevel(logging.INFO)
 
 
-def package_version(name):
-    """Installed version of a package, or None when it is not installed (e.g. PyTorch on Vercel)."""
-    try:
-        return metadata.version(name)
-    except metadata.PackageNotFoundError:
-        return None
+def module_version(name):
+    """__version__ of an imported module, written as the offline run recorded it (e.g. 2.7.1+cpu)."""
+    module = sys.modules.get(name)
+    return None if module is None else getattr(module, "__version__", None)
 
 
 def error_body(status, code, message, issues=None, hint=None, **extra):
@@ -269,6 +266,7 @@ def favicon():
 def health(request: Request):
     state = request.app.state
     reg = state.registry
+    engine = BACKEND if reg is None else reg.backend
     return {
         "status": "ok" if reg is not None else "degraded",
         "load_error": state.load_error,
@@ -279,17 +277,16 @@ def health(request: Request):
         "startup_ms": state.startup_ms,
         "registry_load_ms": None if reg is None else reg.load_ms,
         "checksums_verified": None if reg is None else reg.verify_checksums,
-        "engine": BACKEND if reg is None else reg.backend,
-        "torch_threads": None if reg is None or reg.backend != "torch" else reg.threads,
+        "engine": engine,
+        "torch_threads": reg.threads if reg is not None and engine == "torch" else None,
         "forbidden_modules_imported": [name for name in FORBIDDEN_MODULES if name in sys.modules],
         "benchmarks_available": state.benchmarks is not None,
         "requests": dict(state.counters),
         "recent": list(state.requests)[-25:][::-1],
         "versions": {"python": platform.python_version(), "fastapi": fastapi.__version__,
-                     # only what the running engine imports: no PyTorch or scikit-learn on the NumPy engine
-                     "torch": package_version("torch") if "torch" in sys.modules else None,
-                     "numpy": package_version("numpy"), "pandas": package_version("pandas"),
-                     "scikit_learn": package_version("scikit-learn") if "sklearn" in sys.modules else None},
+                     "torch": module_version("torch") if engine == "torch" else None,
+                     "numpy": module_version("numpy"), "pandas": module_version("pandas"),
+                     "scikit_learn": module_version("sklearn") if engine == "torch" else None},
     }
 
 

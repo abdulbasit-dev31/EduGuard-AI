@@ -10,7 +10,7 @@ This is the team's script for the class demo and the defense. The rubric weights
 4. Leave the rail switch on **Simple** for the class: every screen shows only the answer, the main chart and one short sentence. When the examiner asks a technical question, press **D** (or click **Detailed**): parameter counts, timings, input fingerprints, code references and raw API JSON appear in place, on every screen. Press **D** again to go back.
 5. Turn Wi-Fi off once and reload: the app still works, because nothing comes from the internet.
 6. Keep `samples/stress_tests/` open in File Explorer for the unseen-file test.
-7. Run `python -m pytest` once; it should end with `106 passed`.
+7. Run `python -m pytest` once; it should end with `107 passed`.
 
 ## 30-second opening
 
@@ -113,7 +113,7 @@ What to say for each:
 | Low-confidence flag (0.60, tuned on validation) | test: 20.8 % flagged, accuracy 47.1 % flagged vs 83.1 % confident |
 | Ablation (5 seeds) | B attention −0.013 Macro-F1 (4/5); C dense branch −0.050 Dropout recall (4/5); D focal loss −0.055 Enrolled recall (4/5); E grouping −0.024 Dropout recall (4/5) |
 | Serving (laptop CPU) | 18 ms per prediction round trip; 0.29 s with SHAP; five models 20 ms; 664-row CSV × 5 models ≈ 0.5 s; start-up ≈ 3 s |
-| Tests | 106 pytest tests (48 of them compare the NumPy engine with PyTorch); 15 stress files + 9 API stress cases |
+| Tests | 107 pytest tests (49 of them check the NumPy engine against PyTorch); 15 stress files + 9 API stress cases |
 
 ## Viva questions (two per member; practise all of them)
 

@@ -35,7 +35,7 @@ python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-full.txt
 python app/run.py                 # opens http://127.0.0.1:8000
-python -m pytest                  # 106 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
+python -m pytest                  # 107 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
 ```
 
 `requirements-full.txt` is everything (PyTorch, training, reports, tests). `requirements.txt` is only what the web app needs; it is the file Vercel installs (see *Live deployment* below).
