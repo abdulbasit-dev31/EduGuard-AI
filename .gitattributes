@@ -1,0 +1,7 @@
+# Keep these files byte for byte on every OS. Git must not change their line endings:
+# - data/raw: the split lock stores the SHA-256 of the original UCI CSV (CRLF line endings);
+# - saved_models: the server checks the SHA-256 of every weight and preprocessor file at start-up;
+# - samples/stress_tests: the files are written exactly as Excel and other tools write them.
+data/raw/** -text
+saved_models/** -text
+samples/stress_tests/** -text
