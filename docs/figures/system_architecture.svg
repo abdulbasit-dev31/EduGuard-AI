@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 668" width="1240" height="668" role="img" aria-labelledby="t d">
+  <title id="t">EduGuard AI web architecture, release v3.0-terminal</title>
+  <desc id="d">The browser talks HTTP to one FastAPI process. At start-up the process builds a ModelRegistry once from src/inference.py, which reads the five trained networks and the shared preprocessor from saved_models. Training scripts run offline and are never imported by the server.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4a453d"/>
+    </marker>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1e3a66"/>
+    </marker>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#d9d2c3" stroke-width="2"/>
+    </pattern>
+    <style>
+      .serif { font-family: "Palatino Linotype", Palatino, Georgia, serif; fill: #1c1a17; }
+      .sans { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #1c1a17; }
+      .mono { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; fill: #1c1a17; }
+      .muted { fill: #6b6458; }
+      .navy { fill: #1e3a66; }
+      .box { fill: #fbfaf6; stroke: #cfc6b4; stroke-width: 1; }
+      .sub { fill: #f3efe6; stroke: #ddd5c5; stroke-width: 1; }
+      .rule { stroke: #ddd5c5; stroke-width: 1; }
+      .flow { stroke: #4a453d; stroke-width: 1.4; fill: none; }
+      .flow-navy { stroke: #1e3a66; stroke-width: 1.6; fill: none; }
+      .dash { stroke: #8a8172; stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1240" height="668" fill="#f5f2eb"/>
+  <rect x="0.5" y="0.5" width="1239" height="667" fill="none" stroke="#d9d2c3"/>
+
+  <!-- heading -->
+  <text x="32" y="44" class="serif" font-size="24">EduGuard AI · how the demo is served</text>
+  <text x="32" y="68" class="sans muted" font-size="13.5">One FastAPI process. Five trained networks and one preprocessor are read from disk once, at start-up, and every screen talks to them over HTTP.</text>
+
+  <!-- column 1: browser -->
+  <rect x="32" y="92" width="230" height="392" rx="4" class="box"/>
+  <text x="48" y="120" class="serif" font-size="18">Browser</text>
+  <text x="48" y="139" class="mono muted" font-size="11.5">app/static/</text>
+  <line x1="48" y1="150" x2="246" y2="150" class="rule"/>
+  <text x="48" y="172" class="sans" font-size="13" font-weight="600">index.html + 8 screens</text>
+  <g class="mono" font-size="12">
+    <text x="48" y="196">01 Predict</text><text x="246" y="196" text-anchor="end" class="mono muted">F1 F2 F3</text>
+    <text x="48" y="218">02 Compare</text><text x="246" y="218" text-anchor="end" class="mono muted">F2</text>
+    <text x="48" y="240">03 Batch CSV</text><text x="246" y="240" text-anchor="end" class="mono muted">F1 F5</text>
+    <text x="48" y="262">04 Benchmarks</text><text x="246" y="262" text-anchor="end" class="mono muted">F4</text>
+    <text x="48" y="284">05 Ablation</text><text x="246" y="284" text-anchor="end" class="mono muted">errors</text>
+    <text x="48" y="306">06 Architecture</text><text x="246" y="306" text-anchor="end" class="mono muted">audit</text>
+    <text x="48" y="328">07 Stress test</text><text x="246" y="328" text-anchor="end" class="mono muted">F5</text>
+    <text x="48" y="350">08 System</text><text x="246" y="350" text-anchor="end" class="mono muted">health</text>
+  </g>
+  <line x1="48" y1="366" x2="246" y2="366" class="rule"/>
+  <text x="48" y="388" class="sans" font-size="12.5">ES modules: dom · charts · api · store</text>
+  <text x="48" y="408" class="sans" font-size="12.5">Charts are hand-written SVG</text>
+  <text x="48" y="428" class="sans" font-size="12.5">No CDN, no web fonts:</text>
+  <text x="48" y="446" class="sans" font-size="12.5">runs with the network unplugged</text>
+
+  <!-- browser <-> api arrows -->
+  <line x1="266" y1="210" x2="322" y2="210" class="flow" marker-end="url(#arrow)"/>
+  <line x1="322" y1="236" x2="266" y2="236" class="flow" marker-end="url(#arrow)"/>
+  <text x="294" y="200" class="sans muted" font-size="11" text-anchor="middle">HTTP</text>
+  <text x="294" y="254" class="sans muted" font-size="11" text-anchor="middle">JSON</text>
+
+  <!-- column 2: fastapi -->
+  <rect x="326" y="92" width="300" height="392" rx="4" class="box"/>
+  <text x="342" y="120" class="serif" font-size="18">FastAPI</text>
+  <text x="342" y="139" class="mono muted" font-size="11.5">app/main.py · app/run.py</text>
+  <rect x="342" y="152" width="268" height="84" rx="3" class="sub"/>
+  <text x="354" y="173" class="sans navy" font-size="12.5" font-weight="600">lifespan(): runs once at start-up</text>
+  <text x="354" y="193" class="sans" font-size="12.5">ModelRegistry(): 5 networks, 1 encoder</text>
+  <text x="354" y="211" class="sans" font-size="12.5">SHA-256 checked, SHAP warmed up</text>
+  <text x="354" y="229" class="mono" font-size="11.5">load_count = 1</text>
+  <text x="354" y="264" class="sans" font-size="12.5" font-weight="600">Routes</text>
+  <g class="mono" font-size="11.5">
+    <text x="354" y="286">GET  /health  /models  /schema</text>
+    <text x="354" y="305">GET  /samples /benchmarks /audit</text>
+    <text x="354" y="324">GET  /stress  /template.csv</text>
+    <text x="354" y="349" class="mono navy">POST /predict</text><text x="610" y="349" text-anchor="end" class="sans muted" font-size="11.5">1 model + SHAP</text>
+    <text x="354" y="368" class="mono navy">POST /compare</text><text x="610" y="368" text-anchor="end" class="sans muted" font-size="11.5">same input, 2-5 models</text>
+    <text x="354" y="387" class="mono navy">POST /predict/batch</text><text x="610" y="387" text-anchor="end" class="sans muted" font-size="11.5">CSV file</text>
+  </g>
+  <line x1="342" y1="402" x2="610" y2="402" class="rule"/>
+  <text x="354" y="424" class="sans" font-size="12.5">Limits: JSON 256 KB · CSV 2 MB, 5,000 rows</text>
+  <text x="354" y="444" class="sans" font-size="12.5">Every failure returns {status, code, message,</text>
+  <text x="354" y="462" class="sans" font-size="12.5">issues, hint}. No traceback reaches the page.</text>
+
+  <!-- api -> inference -->
+  <line x1="630" y1="210" x2="686" y2="210" class="flow-navy" marker-end="url(#arrow-navy)"/>
+  <text x="658" y="200" class="sans muted" font-size="11" text-anchor="middle">import</text>
+
+  <!-- column 3: inference -->
+  <rect x="690" y="92" width="260" height="392" rx="4" class="box"/>
+  <text x="706" y="120" class="serif" font-size="18">Inference library</text>
+  <text x="706" y="139" class="mono muted" font-size="11.5">src/inference.py</text>
+  <line x1="706" y1="150" x2="934" y2="150" class="rule"/>
+  <text x="706" y="172" class="sans" font-size="12.5" font-weight="600">SharedArtifacts</text>
+  <text x="706" y="191" class="sans" font-size="12.5">one fitted encoder for all models:</text>
+  <text x="706" y="209" class="mono" font-size="11">preprocessor.pkl, feature_schema</text>
+  <text x="706" y="240" class="sans" font-size="12.5" font-weight="600">input_validation.py</text>
+  <text x="706" y="259" class="sans" font-size="12.5">36 field rules, CSV sniffing;</text>
+  <text x="706" y="277" class="sans" font-size="12.5">errors (4xx) vs warnings (200)</text>
+  <text x="706" y="308" class="sans" font-size="12.5" font-weight="600">Five predictors</text>
+  <text x="706" y="327" class="sans navy" font-size="12.5">SG-FusionNet (proposed)</text>
+  <text x="706" y="345" class="sans" font-size="12.5">MLP · Residual MLP</text>
+  <text x="706" y="363" class="sans" font-size="12.5">1D-CNN · TabNet</text>
+  <text x="706" y="394" class="sans" font-size="12.5" font-weight="600">Explanations</text>
+  <text x="706" y="413" class="sans" font-size="12.5">Expected-Gradients SHAP</text>
+  <text x="706" y="431" class="sans" font-size="12.5">attention rollout · fusion gate</text>
+  <text x="706" y="460" class="mono muted" font-size="11">no training code, no dataset</text>
+
+  <!-- saved_models -> inference -->
+  <line x1="1010" y1="210" x2="954" y2="210" class="flow" marker-end="url(#arrow)"/>
+  <text x="982" y="200" class="sans muted" font-size="11" text-anchor="middle">read</text>
+  <text x="982" y="228" class="sans muted" font-size="11" text-anchor="middle">once</text>
+
+  <!-- column 4: saved_models -->
+  <rect x="1014" y="92" width="194" height="392" rx="4" class="box"/>
+  <text x="1030" y="120" class="serif" font-size="18">Weights</text>
+  <text x="1030" y="139" class="mono muted" font-size="11.5">saved_models/</text>
+  <line x1="1030" y1="150" x2="1192" y2="150" class="rule"/>
+  <g class="mono" font-size="11.5">
+    <text x="1030" y="174">proposed/</text>
+    <text x="1040" y="192" class="mono navy">best_model.pt</text>
+    <text x="1030" y="222">baselines/</text>
+    <text x="1036" y="240" font-size="10.5">baseline_1_mlp_best.pt</text>
+    <text x="1036" y="258" font-size="10.5">baseline_2_resmlp_best.pt</text>
+    <text x="1036" y="276" font-size="10.5">baseline_3_cnn1d_best.pt</text>
+    <text x="1036" y="294" font-size="10.5">baseline_4_tabnet_best.pt</text>
+    <text x="1030" y="324">preprocessors/</text>
+    <text x="1030" y="354">weights_manifest.json</text>
+  </g>
+  <text x="1030" y="374" class="sans muted" font-size="11.5">bytes, SHA-256, parameters</text>
+  <text x="1030" y="391" class="sans muted" font-size="11.5">and training provenance</text>
+  <text x="1030" y="424" class="sans muted" font-size="11.5">+ 25 ablation checkpoints</text>
+  <text x="1030" y="441" class="sans muted" font-size="11.5">in ablations/ (not served)</text>
+
+  <!-- offline band -->
+  <rect x="32" y="520" width="1176" height="128" rx="4" fill="url(#hatch)" opacity="0.45"/>
+  <rect x="32" y="520" width="1176" height="128" rx="4" class="dash"/>
+  <rect x="44" y="531" width="300" height="24" fill="#f5f2eb"/>
+  <text x="48" y="549" class="serif" font-size="16">Offline, before the demo</text>
+  <text x="1192" y="549" class="sans" font-size="12.5" text-anchor="end" style="fill:#b4432d">never imported by the web server</text>
+  <rect x="44" y="562" width="1152" height="74" fill="#f5f2eb" opacity="0.9"/>
+  <g class="mono" font-size="12">
+    <text x="52" y="582">data/raw/data.csv → data_pipeline.py → train_proposed.py · ablation_study.py · baselines/train_baselines.py → saved_models/</text>
+    <text x="52" y="604">evaluate_lab4.py · seed_robustness.py → experiments/*.csv → export_dashboard.py → experiments/dashboard/benchmarks.json</text>
+  </g>
+  <text x="52" y="627" class="sans" font-size="12.5">At start-up the server checks sys.modules for these training modules and reports the result on /health and /audit:</text>
+  <text x="686" y="627" class="mono" font-size="12" style="fill:#2c6b55">forbidden_modules_imported = []</text>
+
+  <!-- offline -> runtime -->
+  <path d="M1111 520 L1111 488" class="dash" marker-end="url(#arrow)"/>
+  <text x="1103" y="508" class="sans muted" font-size="11" text-anchor="end">writes weights</text>
+  <path d="M476 520 L476 488" class="dash" marker-end="url(#arrow)"/>
+  <text x="484" y="508" class="sans muted" font-size="11">benchmarks.json, read-only (GET /benchmarks)</text>
+</svg>
