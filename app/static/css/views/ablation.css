@@ -8,12 +8,12 @@
 
 [data-view="ablation"] {
   --ab-dense: #c4ab82;
-  --ab-dense-soft: #f4eee2;
+  --ab-dense-soft: #f0f4f8;
   --ab-dense-ink: #8a6d43;
-  --ab-strike: #a3261b;
-  --ab-band: rgba(123, 118, 108, .12);
-  --ab-bar: #b3ac9f;
-  --ab-sel: #f0f3f8;
+  --ab-strike: #a92a21;
+  --ab-band: rgba(92, 107, 124, .12);
+  --ab-bar: #a9b6c4;
+  --ab-sel: #eef4fb;
 }
 
 .ab-keys { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; white-space: nowrap; }
@@ -24,7 +24,7 @@
 .page[data-view="ablation"] .ab-tune-grid .panel,
 .page[data-view="ablation"] .ab-err-grid .panel,
 .page[data-view="ablation"] .ab-cases .panel { margin-bottom: 0; }
-.ab-h3 { font-family: var(--serif); font-weight: 600; font-size: 1.12rem; margin: 0; }
+.ab-h3 { font-family: var(--sans); font-weight: 600; font-size: 1.12rem; margin: 0; }
 
 /* calm outline tag (sentence case) */
 .ab-tag {
@@ -39,7 +39,7 @@
   border: 1px solid var(--ink-3); background: var(--card); color: var(--ink-2);
   font-family: var(--mono); font-size: .72rem; font-weight: 600; line-height: 1;
 }
-.ab-letter.ref { border-color: var(--accent); background: var(--accent); color: #f5f2eb; }
+.ab-letter.ref { border-color: var(--accent); background: var(--accent); color: #f3f6f9; }
 
 /* ------------------------------------------------------------------ 1. what each part adds */
 .ab-hero .panel-head { flex-wrap: wrap; row-gap: 8px; }
@@ -60,7 +60,7 @@
 .ab-chart .ab-crow { cursor: pointer; }
 .ab-chart .ab-crow:focus { outline: none; }
 .ab-chart .ab-crow-bg { fill: transparent; transition: fill .2s; }
-.ab-chart .ab-crow:hover .ab-crow-bg { fill: #faf7f0; }
+.ab-chart .ab-crow:hover .ab-crow-bg { fill: #f7fafc; }
 .ab-chart .ab-crow.sel .ab-crow-bg { fill: var(--ab-sel); }
 .ab-chart .ab-crow:focus-visible .ab-crow-bg { stroke: var(--accent); stroke-width: 1.5; }
 .ab-chart .ab-crow-rule { stroke: var(--rule); }
@@ -102,8 +102,8 @@ body:not(.detail) .ab-chart.ab-seedfocus .ab-crow:hover .ab-cdot { opacity: .14;
 [data-view="ablation"] .ab-chart .ab-hint { font-size: 11px; font-style: italic; fill: var(--ink-3); }
 [data-view="ablation"] .ab-chart .ab-axis-label { font-size: 11px; fill: var(--ink-3); }
 [data-view="ablation"] .ab-chart .ab-lt-t { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--ink-2); }
-[data-view="ablation"] .ab-chart .ab-lt-t.ref { fill: #f5f2eb; }
-[data-view="ablation"] .ab-chart .ab-cname { font-family: var(--serif); font-size: 13.5px; font-weight: 600; fill: var(--ink); }
+[data-view="ablation"] .ab-chart .ab-lt-t.ref { fill: #f3f6f9; }
+[data-view="ablation"] .ab-chart .ab-cname { font-family: var(--sans); font-size: 13.5px; font-weight: 600; fill: var(--ink); }
 [data-view="ablation"] .ab-chart .ab-csub { font-size: 11px; fill: var(--ink-3); }
 [data-view="ablation"] .ab-chart .ab-cval { font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--ink); }
 [data-view="ablation"] .ab-chart .ab-crow.sel .ab-cval { fill: var(--accent); }
@@ -208,16 +208,16 @@ body:not(.detail) .ab-chart.ab-seedfocus .ab-crow:hover .ab-cdot { opacity: .14;
 .ab-diagram .caption { margin-top: 10px; }
 
 [data-view="ablation"] .ab-lesion text { font-family: var(--sans); font-size: 11px; fill: var(--ink-2); }
-[data-view="ablation"] .ab-lesion .t-title { font-family: var(--serif); font-weight: 600; font-size: 12.5px; fill: var(--ink); }
+[data-view="ablation"] .ab-lesion .t-title { font-family: var(--sans); font-weight: 600; font-size: 12.5px; fill: var(--ink); }
 [data-view="ablation"] .ab-lesion .t-title.sm { font-size: 11.5px; }
 [data-view="ablation"] .ab-lesion .t-small { font-size: 11px; fill: var(--ink-3); }
 [data-view="ablation"] .ab-lesion .t-small.italic { font-style: italic; }
 [data-view="ablation"] .ab-lesion .t-mono { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
-[data-view="ablation"] .ab-lesion .t-math { font-family: var(--serif); font-style: italic; font-size: 13px; fill: var(--ink-2); }
+[data-view="ablation"] .ab-lesion .t-math { font-family: var(--sans); font-style: italic; font-size: 13px; fill: var(--ink-2); }
 [data-view="ablation"] .ab-lesion .t-math.big { font-size: 18px; fill: var(--ink); }
-[data-view="ablation"] .ab-lesion .t-sub { font-family: var(--serif); font-style: italic; font-size: 11px; fill: var(--ink-3); }
-[data-view="ablation"] .ab-lesion .t-replace { font-family: var(--serif); font-style: italic; font-size: 12px; fill: var(--ink); }
-[data-view="ablation"] .ab-lesion .t-hint { font-family: var(--serif); font-style: italic; font-size: 12px; fill: var(--ink-3); }
+[data-view="ablation"] .ab-lesion .t-sub { font-family: var(--sans); font-style: italic; font-size: 11px; fill: var(--ink-3); }
+[data-view="ablation"] .ab-lesion .t-replace { font-family: var(--sans); font-style: italic; font-size: 12px; fill: var(--ink); }
+[data-view="ablation"] .ab-lesion .t-hint { font-family: var(--sans); font-style: italic; font-size: 12px; fill: var(--ink-3); }
 .ab-lesion .t-hint.off { display: none; }
 [data-view="ablation"] .ab-lesion .ab-zlabel.off text { fill: var(--ink-4); }
 
@@ -272,7 +272,7 @@ body:not(.detail) .ab-chart.ab-seedfocus .ab-crow:hover .ab-cdot { opacity: .14;
 .ab-table-panel .table th:last-child, .ab-table-panel .table td:last-child { padding-right: 16px; }
 .ab-table-panel tr.ab-sel td { background: var(--ab-sel); }
 .ab-table-panel tr.ab-sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.ab-table-panel tr.ours.ab-sel td { background: #dde4ef; }
+.ab-table-panel tr.ours.ab-sel td { background: #dce8f6; }
 .ab-table-panel .panel-foot .caption { margin-top: 0; }
 .ab-vcell { display: flex; align-items: flex-start; gap: 9px; min-width: 196px; }
 .ab-vcell .ab-letter { margin-top: 1px; }
@@ -285,7 +285,7 @@ body:not(.detail) .ab-chart.ab-seedfocus .ab-crow:hover .ab-cdot { opacity: .14;
 
 /* ------------------------------------------------------------------ 4. validation-only tuning (Detailed) */
 .ab-tune-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-[data-view="ablation"] .ab-tune .ab-th1 { font-family: var(--serif); font-size: 12px; font-weight: 600; fill: var(--ink); }
+[data-view="ablation"] .ab-tune .ab-th1 { font-family: var(--sans); font-size: 12px; font-weight: 600; fill: var(--ink); }
 [data-view="ablation"] .ab-tune .ab-th2 { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
 [data-view="ablation"] .ab-tune .ab-th3 { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
 [data-view="ablation"] .ab-tune .ab-tval { font-family: var(--mono); font-size: 12px; font-weight: 600; fill: var(--ink); }
@@ -304,7 +304,7 @@ body:not(.detail) .ab-chart.ab-seedfocus .ab-crow:hover .ab-cdot { opacity: .14;
 .ab-rank .ab-rk-err { stroke: var(--ink-4); stroke-width: 1.2; }
 .ab-rank .ab-rk-dot { fill: var(--ink-3); }
 .ab-rank .ab-rk-row { cursor: default; }
-.ab-rank .ab-rk-row:hover .ab-hit { fill: rgba(28, 26, 23, .05); }
+.ab-rank .ab-rk-row:hover .ab-hit { fill: rgba(23, 33, 43, .05); }
 .ab-rank .ab-rk-row.sel .ab-rk-dot { fill: var(--accent); }
 .ab-rank .ab-rk-row.sel .ab-rk-err { stroke: var(--accent); stroke-width: 1.6; }
 [data-view="ablation"] .ab-rank .ab-rk-row.sel .ab-rk-label { fill: var(--accent); font-weight: 700; }
@@ -394,7 +394,7 @@ body:not(.detail) .ab-err-grid { grid-template-columns: minmax(0, 1fr); }
 .ab-case.ab-faded { opacity: .38; }
 .ab-case.ab-focus { box-shadow: 0 0 0 2px var(--accent); }
 .ab-case-head { display: flex; align-items: center; gap: 8px; }
-.ab-case-num { font-family: var(--serif); font-size: 1.04rem; font-weight: 600; }
+.ab-case-num { font-family: var(--sans); font-size: 1.04rem; font-weight: 600; }
 .ab-case-verdict { display: flex; align-items: flex-end; gap: 10px; }
 .ab-case-verdict .badge { font-size: .98rem; }
 .ab-case-arrow { padding-bottom: 1px; font-size: 1.1rem; color: var(--ink-4); }
@@ -412,7 +412,7 @@ body:not(.detail) .ab-err-grid { grid-template-columns: minmax(0, 1fr); }
 .ab-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .ab-chip b { font-weight: 600; }
 .ab-chip svg { width: 12px; height: 12px; color: var(--error); }
-.ab-chip.right { border-color: #b5d3c4; }
+.ab-chip.right { border-color: #a9d9cb; }
 .ab-chip.right svg { color: var(--ok); }
 .ab-nb { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .ab-waffle { display: flex; gap: 2px; flex: none; }
@@ -454,4 +454,4 @@ body:not(.detail) .ab-synth-list { padding-left: 0; list-style: none; }
 }
 
 /* Greek hyper-parameter symbols must not be upper-cased by the table header style (β would read as B). */
-.page[data-view="ablation"] th .ab-sym { text-transform: none; font-family: var(--serif, Georgia, serif); font-style: italic; font-size: 13px; letter-spacing: 0; }
+.page[data-view="ablation"] th .ab-sym { text-transform: none; font-family: var(--sans); font-style: italic; font-size: 13px; letter-spacing: 0; }

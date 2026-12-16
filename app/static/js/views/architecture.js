@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/architecture.js.
+//
 // views/architecture.js: screen 06, "Architecture & audit".
 //
 // Simple level (default)
@@ -2090,7 +2093,7 @@ function auditSummary() {
   ];
   mount(host,
     h('ul.ar-pills', items.map(([ok, text]) => h('li.ar-pill', { class: ok ? 'ok' : 'bad' }, icon(ok ? 'check' : 'x', 15), h('span', text), h('span.sr-only', ok ? '(passed)' : '(failed)')))),
-    h('p.ar-audit-hint', 'The Detailed view (', h('kbd', 'D'), ') adds the code map with every file and line, and the weight hashes.'));
+    h('p.ar-audit-hint', 'The expert view (', h('kbd', 'D'), ') adds the code map with every file and line, and the weight hashes.'));
 }
 
 function checksPanel() {
@@ -2408,14 +2411,12 @@ export default {
     el.auditHost = h('div.stack.ar-audit.tech', skeleton(92), skeleton(200), skeleton(320));
     mount(root,
       pageHead({
-        num: '06',
-        section: 'Evidence',
         title: 'Architecture & audit',
         lede: [
           h('span.simple-only', 'How SG-FusionNet turns one student’s record into a prediction. Click any block to see what it does.'),
           h('span.tech', 'SG-FusionNet as the server runs it, drawn from the stage shapes recorded on the saved checkpoint. Click a block for its operation, parameters and exact code location, or trace one real student through the network. The audit below checks that the server uses the saved weights, the training preprocessor and no training code.'),
         ],
-        actions: [h('span.small.muted.tech', h('kbd', 'T'), ' trace · ', h('kbd', '←'), ' ', h('kbd', '→'), ' step through blocks · ', h('kbd', 'D'), ' simple view')],
+        actions: [h('span.small.muted.tech', h('kbd', 'T'), ' trace · ', h('kbd', '←'), ' ', h('kbd', '→'), ' step through blocks · ', h('kbd', 'D'), ' easy view')],
       }),
       el.diagramPanel,
       el.budgetHost,

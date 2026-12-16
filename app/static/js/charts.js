@@ -436,7 +436,7 @@ export function ternary(opts) {
       if (len < 1) { dx = 1; dy = 0; } else { dx /= len; dy /= len; }
       const lx = cx + dx * 20;
       const ly = cy + dy * 20 + i * 15 + 4;
-      append(g, s('text', { x: lx, y: ly, 'text-anchor': dx >= 0 ? 'start' : 'end', fill: HEX.ink, style: { fontWeight: 700, fontSize: '11.5px', paintOrder: 'stroke', stroke: '#fffdf8', strokeWidth: '3px' } }, mk.label));
+      append(g, s('text', { x: lx, y: ly, 'text-anchor': dx >= 0 ? 'start' : 'end', fill: HEX.ink, style: { fontWeight: 700, fontSize: '11.5px', paintOrder: 'stroke', stroke: '#ffffff', strokeWidth: '3px' } }, mk.label));
     }
     if (mk.tip) {
       g.addEventListener('pointerenter', (e) => tip.show(e, mk.tip));

@@ -21,8 +21,21 @@ def error(response):
 def test_index_and_static_files(client):
     page = client.get("/")
     assert page.status_code == 200 and "EduGuard" in page.text
-    for path in ("/static/js/app.js", "/static/js/views/predict.js", "/static/css/app.css", "/favicon.ico"):
+    for path in ("/static/js/app.js", "/static/css/app.css", "/static/css/easy.css", "/favicon.ico"):
         assert client.get(path).status_code == 200, path
+    for screen in ("predict", "compare", "batch", "benchmarks", "ablation", "architecture", "stress", "system"):
+        for version in ("easy", "views"):
+            assert client.get(f"/static/js/{version}/{screen}.js").status_code == 200, (version, screen)
+
+
+def test_demo_class_is_valid(client):
+    """The "Try the demo class" button: 20 invented students, every row can be predicted."""
+    demo = client.get("/class_demo.csv")
+    assert demo.status_code == 200 and demo.text.startswith("_Student,_Profile,")
+    out = client.post("/predict/batch", files={"file": ("class.csv", demo.content, "text/csv")},
+                      data={"models": "sg_fusionnet"}).json()
+    assert out["summary"]["rows"] == out["summary"]["valid"] == 20
+    assert all(row["predictions"]["sg_fusionnet"]["prediction"] for row in out["rows"])
 
 
 def test_health_reports_models_loaded_once(client):

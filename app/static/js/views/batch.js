@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/batch.js.
+//
 // 03 Batch CSV: Lab Terminal features F1 (CSV input) and F5 (graceful validation).
 //
 // One call does the work: POST /predict/batch, multipart {file, models}. The server checks
@@ -1886,7 +1889,7 @@ function build(root) {
   el.veil = h('div.bt-veil', { 'aria-hidden': 'true' },
     h('div.bt-veil-box', icon('upload', 30), h('b', 'Drop the file to check and score it'), h('span', `CSV or TXT, up to ${MAX_MB}`)));
   const head = pageHead({
-    num: '03', section: 'Live model', title: TITLE, lede: LEDE,
+    title: TITLE, lede: LEDE,
     actions: [
       h('span.code-ref.tech', 'POST /predict/batch'),
       h('a.btn.btn-sm', { href: '/template.csv', download: 'eduguard_template.csv' }, icon('download', 15), 'Download template'),
@@ -1901,7 +1904,7 @@ export default {
   async mount(root, ctx) {
     S.ctx = ctx;
     el.root = root;
-    mount(root, pageHead({ num: '03', section: 'Live model', title: TITLE }), skeleton(230), skeleton(150));
+    mount(root, pageHead({ title: TITLE }), skeleton(230), skeleton(150));
     try {
       const [models, schema] = await Promise.all([store.need('models'), store.need('schema')]);
       S.models = models.models;
@@ -1912,7 +1915,7 @@ export default {
     } catch (err) {
       S.failed = true;
       mount(root,
-        pageHead({ num: '03', section: 'Live model', title: TITLE }),
+        pageHead({ title: TITLE }),
         errorAlert(err, {
           title: 'The batch screen needs the model list',
           actions: [h('button.btn.btn-sm', { type: 'button', onclick: () => location.reload() }, icon('refresh', 15), 'Reload page')],

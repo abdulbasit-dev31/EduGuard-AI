@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/compare.js.
+//
 // 02 Compare models: Lab Terminal feature F2 ("baseline vs proposed toggle on the same input"),
 // extended from one baseline to all five stored models on the exact same student.
 //
@@ -354,7 +357,7 @@ function renderAll() {
     mount(el.notice, alertBox({
       kind: 'error',
       title: 'Part of this screen could not be drawn',
-      message: `${err?.message || err}. The request itself finished; the raw response is under "Request and response" (Detailed).`,
+      message: `${err?.message || err}. The request itself finished; the raw response is under "Request and response".`,
       meta: 'client error',
     }));
   }
@@ -1634,7 +1637,7 @@ function onDetailChange() {
 // ------------------------------------------------------------------ mount
 function head(actions) {
   return pageHead({
-    num: '02', section: 'Live model', title: 'Same student, five models',
+    title: 'Same student, five models',
     lede: [
       h('span.simple-only', 'One student record goes to SG-FusionNet (ours) and four baselines; compare their answers side by side.'),
       h('span.tech', 'The record is validated and encoded once; SG-FusionNet and the four Lab 3 baselines then score that identical tensor, so any difference below comes from the models, not from the input.'),

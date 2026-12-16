@@ -4,15 +4,28 @@
 
 AIC380 Deep Learning · COMSATS University Islamabad, Attock Campus · release **`v3.0-terminal`** (Lab Terminal). Earlier releases: `v1.0-lab3` (data pipeline and four baselines), `v2.0-lab4` (proposed model, ablation, unified comparison).
 
-![The Predict screen: a real held-out student, the proposed model next to a baseline, and the SHAP explanation](docs/screenshots/01_predict.png)
+![Check a student: the answer, how sure it is, and the five strongest reasons](docs/screenshots/01_predict.png)
 
 ## What the web app does
 
 The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A). It loads five trained networks from `saved_models/` once, when the server starts, and never trains anything.
 
-| Lab Terminal feature | Where to see it |
+**Two views of every screen.** The *Easy* view is the default: big results, plain words and one short explanation when you point at anything (on a phone, tap it). The *Expert* view holds the full evidence: tables, curves, confusion matrices, timings, input fingerprints, code references and raw API JSON. The switch is at the bottom of the menu (key `D`), and the browser remembers it.
+
+| Key | Easy view | Expert view |
+| --- | --- | --- |
+| `1` | **Check a student**: pick someone, move a slider, read the answer and the five strongest reasons | Predict |
+| `2` | **Ask all 5 models**: five models vote on the same student | Compare models |
+| `3` | **Check a whole class**: give it a CSV file, see who needs help first | Batch CSV |
+| `4` | **How good is it?**: 76 of 100 right, and where it fails | Benchmarks |
+| `5` | **What each part does**: switch a part off and watch the score | Ablation study |
+| `6` | **How it works**: five steps, told with a live student | Architecture & audit |
+| `7` | **Try to break it**: 24 broken inputs in one click | Stress test |
+| `8` | **Behind the scenes**: the trip of one request, and a speed test | System & API |
+
+| Lab Terminal feature | Where to see it (Expert view names) |
 | --- | --- |
-| **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file. |
+| **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file; the Easy version has a ready demo class of 20 invented students. |
 | **F2** Baseline vs proposed on the same input | **01 Predict** runs two models on the same validated record; **02 Compare models** runs all five. Both show that the server encoded the record once (same fingerprint for every model). |
 | **F3** Class, probability bars, latency, low-confidence warning, SHAP | Every result card. The warning appears below 0.60 confidence, a threshold chosen on the validation split. SHAP bars sit next to every prediction. |
 | **F4** Benchmarks | **04 Benchmarks**: the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, the validation-only tuning grid and the error analysis. |
@@ -35,16 +48,14 @@ python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-full.txt
 python app/run.py                 # opens http://127.0.0.1:8000
-python -m pytest                  # 107 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
+python -m pytest                  # 108 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
 ```
 
 `requirements-full.txt` is everything (PyTorch, training, reports, tests). `requirements.txt` is only what the web app needs; it is the file Vercel installs (see *Live deployment* below).
 
 `python app/run.py --host 0.0.0.0` lets phones on the same Wi-Fi open the demo. If port 8000 is taken, the launcher reuses a running EduGuard server or moves to the next free port.
 
-**Simple / Detailed.** The switch at the bottom of the left rail (or the `D` key) sets how much each screen says. *Simple*, the default, shows the answer, the main chart and one plain sentence, for a class audience. *Detailed* adds the technical layer on every screen: parameter counts, timings, thresholds, input fingerprints, code references and the raw API JSON. The choice is remembered in the browser.
-
-Keyboard: `1` to `8` switch screens, `D` switches Simple / Detailed, `P` toggles presenter mode (larger type for a projector), `?` lists every shortcut, `Ctrl+Enter` re-runs a prediction.
+Keyboard: `1` to `8` switch screens, `D` switches Easy / Expert, `P` toggles big text (for a projector), `?` opens the help, `Ctrl+Enter` re-runs a prediction in the Expert view.
 
 ## How it is built
 
@@ -54,7 +65,7 @@ Keyboard: `1` to `8` switch screens, `D` switches Simple / Detailed, `P` toggles
 - **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
 - **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
-- **`app/static/`** has no framework and no CDN. Every chart is SVG written by hand in `charts.js`, so the demo works offline.
+- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart is SVG or CSS written by hand, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
 
 ### Live deployment (Vercel)
 
@@ -70,7 +81,7 @@ The web app is deployed on Vercel as one Python function (`app/main.py`), built 
 | `.python-version` | Python 3.13 on Vercel |
 | `vercel.json` | leaves data, docs, tests, figures, logs, ablation checkpoints and PDFs out of the function |
 
-The engine is picked when the server starts: PyTorch if PyTorch and scikit-learn are installed, otherwise NumPy; `EDUGUARD_BACKEND=numpy` or `torch` forces one. To try the deployed setup locally: `set EDUGUARD_BACKEND=numpy` (PowerShell: `$env:EDUGUARD_BACKEND="numpy"`), then `python app/run.py`. Screen 08 (Detailed) shows which engine answered. Differences on Vercel: the first request after an idle period starts the function (a few seconds; the models load in about 0.6 s), and an uploaded CSV may be at most 4.5 MB.
+The engine is picked when the server starts: PyTorch if PyTorch and scikit-learn are installed, otherwise NumPy; `EDUGUARD_BACKEND=numpy` or `torch` forces one. To try the deployed setup locally: `set EDUGUARD_BACKEND=numpy` (PowerShell: `$env:EDUGUARD_BACKEND="numpy"`), then `python app/run.py`. Screen 08 (Expert) shows which engine answered. Differences on Vercel: the first request after an idle period starts the function (a few seconds; the models load in about 0.6 s), and an uploaded CSV may be at most 4.5 MB.
 
 ### The proposed model: SG-FusionNet (52,099 parameters)
 
@@ -123,7 +134,7 @@ Attention is the component that matters most for Macro-F1. The dense branch and 
 | GET | `/models` | the five models: parameters, file, SHA-256, verified, preprocessing parity, test metrics |
 | GET | `/schema` | the 36 fields: type, allowed values, training range, semantic group |
 | GET | `/benchmarks` | every number on the Benchmarks and Ablation screens (built offline by `src/export_dashboard.py`) |
-| GET | `/samples` · `/stress` · `/template.csv` | demo students, stress-test files, an empty CSV template |
+| GET | `/samples` · `/stress` · `/template.csv` | demo students, stress-test files, an empty CSV template (`/class_demo.csv` is the demo class) |
 | GET | `/audit` | where each model block, the loss, preprocessing and weight loading live in `src/` (file and line) |
 | POST | `/predict` | one model on one record: class, probabilities, confidence flag, latency, SHAP |
 | POST | `/compare` | the same record through 2 to 5 models, validated and encoded once |
@@ -164,12 +175,12 @@ Every failure has the same shape, so the page can show it as a message instead o
 
 | | |
 | --- | --- |
-| ![01 Predict](docs/screenshots/01_predict.png) **01 Predict**: *What if?* sliders on a student who passed no units. After 7 of 7 in semester 2 the Residual MLP says Graduate (90 %), SG-FusionNet says Enrolled (40 %) and asks for an advisor | ![02 Compare models](docs/screenshots/02_compare.png) **02 Compare models**: one student, five models, a 3–1–1 split vote |
-| ![03 Batch CSV](docs/screenshots/03_batch.png) **03 Batch CSV**: the 664 held-out students through all five models | ![04 Benchmarks](docs/screenshots/04_benchmarks.png) **04 Benchmarks**: every test metric, read from `GET /benchmarks` |
-| ![05 Ablation study](docs/screenshots/05_ablation.png) **05 Ablation study**: variant B (no attention) struck out of the diagram | ![06 Architecture & audit](docs/screenshots/06_architecture.png) **06 Architecture & audit**: a real student traced through the network |
-| ![07 Stress test](docs/screenshots/07_stress.png) **07 Stress test**: 24 of 24 bad inputs handled, 0 server errors | ![08 System & API](docs/screenshots/08_system.png) **08 System & API**: weights loaded once, nothing from training imported |
+| ![Check a student](docs/screenshots/01_predict.png) **1. Check a student**: the answer, how sure it is, what really happened, and why | ![Ask all 5 models](docs/screenshots/02_compare.png) **2. Ask all 5 models**: a split vote, with how often such a vote was right in the past |
+| ![Check a whole class](docs/screenshots/03_batch.png) **3. Check a whole class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: the test result as 100 people, next to the four other models |
+| ![What each part does](docs/screenshots/05_ablation.png) **5. What each part does**: the model without its attention part | ![How it works](docs/screenshots/06_architecture.png) **6. How it works**: the live mix of the two branches for one student |
+| ![Try to break it](docs/screenshots/07_stress.png) **7. Try to break it**: 24 of 24 bad inputs handled | ![Behind the scenes](docs/screenshots/08_system.png) **8. Behind the scenes**: one request followed from the screen to the model and back |
 
-All eight screenshots show the default *Simple* view at 1440 × 900; press `D` in the app for the *Detailed* view.
+The screenshots show the default *Easy* view at 1440 × 900; press `D` in the app for the *Expert* view.
 
 ## Repository map
 
@@ -180,7 +191,7 @@ All eight screenshots show the default *Simple* view at 1440 × 900; press `D` i
 | `saved_models/` | `proposed/best_model.pt`, `baselines/*.pt`, 25 ablation checkpoints, `preprocessors/`, `weights_manifest.json` (bytes, SHA-256, provenance) |
 | `experiments/` | every result table (`lab3_*`, `lab4_*`), figures, logs, `dashboard/benchmarks.json` |
 | `app/` | `main.py` (FastAPI), `run.py` (launcher), `static/` (HTML, CSS, JavaScript, SVG) |
-| `samples/` | `unseen_student.json`, `unseen_students.csv`, `demo_students.json`, `stress_tests/` |
+| `samples/` | `unseen_student.json`, `unseen_students.csv`, `demo_students.json`, `class_demo_students.csv` (20 invented students), `stress_tests/` |
 | `tests/` | `test_api.py`, `test_inference.py`, `test_numpy_runtime.py` (NumPy engine against PyTorch) |
 | `docs/` | viva guides, release notes, figures, screenshots |
 | project root | `Final_Project_Report.pdf` (Lab Terminal), `Lab3_Technical_Report.pdf`, `Lab4_Experiment_Ablation_Report.pdf`, `run_app.bat`, `run_app.ps1`, Colab notebook, `requirements.txt` (web app), `requirements-full.txt` (everything), `vercel.json`, `.python-version` |

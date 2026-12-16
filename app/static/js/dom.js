@@ -154,13 +154,13 @@ export const MODEL_SHORT = { sg_fusionnet: 'SG-FusionNet', mlp: 'MLP', resmlp: '
 
 // Hex values mirror the CSS variables; use them for SVG fills and colour maths.
 export const HEX = {
-  Dropout: '#a9533f', Enrolled: '#8f6e2e', Graduate: '#3a6e5c',
-  DropoutSoft: '#f3e3dd', EnrolledSoft: '#f2ead9', GraduateSoft: '#e0ebe5',
-  sg_fusionnet: '#1e3a66', mlp: '#7f8fa3', resmlp: '#a58b67', cnn1d: '#6f8f6c', tabnet: '#9c7189',
-  ink: '#1c1a17', ink2: '#4a463f', ink3: '#7b766c', ink4: '#a39d91',
-  paper: '#f5f2eb', paper2: '#ece7dc', paper3: '#e4ddcf', card: '#fffdf8',
-  rule: '#ddd6c8', rule2: '#c9c0ae', accent: '#1e3a66', accentSoft: '#e3e9f3',
-  warn: '#9a5c08', error: '#a3261b', ok: '#3a6e5c',
+  Dropout: '#d13f35', Enrolled: '#c48600', Graduate: '#00866a',
+  DropoutSoft: '#fbe6e4', EnrolledSoft: '#faf0d9', GraduateSoft: '#dcf2ec',
+  sg_fusionnet: '#1d4f91', mlp: '#7f8fa3', resmlp: '#a58b67', cnn1d: '#6f8f6c', tabnet: '#9c7189',
+  ink: '#17212b', ink2: '#435262', ink3: '#5c6b7c', ink4: '#94a3b3',
+  paper: '#f3f6f9', paper2: '#e9eef3', paper3: '#dde4eb', card: '#ffffff',
+  rule: '#dfe6ed', rule2: '#c3ced9', accent: '#1d4f91', accentSoft: '#e4edf8',
+  warn: '#8a5200', error: '#a92a21', ok: '#00866a',
 };
 export const classColor = (name) => HEX[name] || HEX.ink3;
 export const classSoft = (name) => HEX[`${name}Soft`] || HEX.paper2;
@@ -222,6 +222,20 @@ const ICONS = {
   edit: 'M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.5 18.5l-4 1zM13.5 7.5l3 3',
   terminal: 'M3.5 5h17v14h-17zM7 9.5l3 2.5-3 2.5M12.5 15h4.5',
   beaker: 'M7 3.5h10M8.5 3.5V19a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5V3.5M8.5 12h7',
+  leave: 'M13.5 4.5h-7v15h7M10.5 12h9M16 8.5l3.5 3.5-3.5 3.5',
+  book: 'M12 6.6c-2-1.4-4.6-2.1-8-2.1v13c3.4 0 6 .7 8 2.1 2-1.4 4.6-2.1 8-2.1v-13c-3.4 0-6 .7-8 2.1zM12 6.6v13',
+  cap: 'M12 5 2.5 9.5 12 14l9.5-4.5L12 5zM6.5 11.6v4.7c1.5 1.3 3.3 1.9 5.5 1.9s4-.6 5.5-1.9v-4.7M21.5 9.6v5.2',
+  users: 'M9 5.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3 19.5c.6-3.3 2.9-5.2 6-5.2s5.4 1.9 6 5.2M15.6 5.8a3 3 0 0 1 0 5.8M17.4 14.7c2 .6 3.3 2.2 3.7 4.8',
+  server: 'M4.5 4.5h15v6h-15zM4.5 13.5h15v6h-15zM8 7.5h.2M8 16.5h.2M12 7.5h4M12 16.5h4',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  money: 'M3.5 6.5h17v11h-17zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.6 12h.2M17.2 12h.2',
+  home: 'M4 11.3 12 4.8l8 6.5v8.2H4zM10 19.5v-5h4v5',
+  globe: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z',
+  calendar: 'M4.5 6h15v13.5h-15zM4.5 10.2h15M8.5 3.8v4M15.5 3.8v4',
+  up: 'M12 19V5.5M6.5 11 12 5.5l5.5 5.5',
+  down: 'M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5',
+  help: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM9.6 9.6c.2-1.4 1.2-2.2 2.5-2.2 1.4 0 2.4.9 2.4 2.1 0 1.7-2.4 2-2.4 3.7M12.1 16.3v.3',
+  text: 'M4 19 9 6l5 13M5.8 15h6.4M15.5 19l2.8-7.5L21 19M16.4 16.8h3.8',
   lock: 'M6.5 10.5h11v9.5h-11zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5',
 };
 
@@ -234,7 +248,7 @@ export function icon(name, size = 18, attrs = {}) {
 
 // The brand mark: a shield holding three bars in the outcome colours.
 export function brandMark(size = 30, { light = true } = {}) {
-  const stroke = light ? '#e9e3d6' : HEX.ink;
+  const stroke = light ? '#e3eaf2' : HEX.accent;
   return s('svg', { viewBox: '0 0 32 32', width: size, height: size, 'aria-hidden': 'true' },
     s('path', { d: 'M16 2.6 27 6.7v8.1c0 6.9-4.6 12.2-11 14.6C9.6 27 5 21.7 5 14.8V6.7L16 2.6z', fill: 'none', stroke, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }),
     s('rect', { x: 10, y: 15.5, width: 3, height: 6.5, rx: 0.6, fill: '#cf5a40' }),
@@ -262,6 +276,7 @@ export const tip = {
   show(evt, content) {
     if (!tipEl) tipEl = document.body.appendChild(h('div.tip', { role: 'tooltip' }));
     mount(tipEl, content);
+    document.getElementById('hint')?.classList.remove('on'); // never two explanations at once
     tipEl.classList.add('on');
     placeTip(evt);
   },
@@ -425,10 +440,9 @@ export function panel({ title, sub, actions, body, foot, cls, id, flush } = {}) 
     foot && h('footer.panel-foot', foot));
 }
 
-export function pageHead({ num, section, title, lede, actions }) {
+export function pageHead({ title, lede, actions }) {
   return h('header.page-head',
     h('div',
-      h('div.eyebrow', h('b', num), ` \u00b7 ${section}`),
       h('h1.title', title),
       lede && h('p.lede', lede)),
     actions && h('div.head-actions', actions));

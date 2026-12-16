@@ -5,18 +5,37 @@ This is the team's script for the class demo and the defense. The rubric weights
 ## Before the session (10 minutes earlier)
 
 1. Double-click `run_app.bat` (or run `python app/run.py`). The browser opens `http://127.0.0.1:8000`.
-2. Check the bottom of the left rail: **"5 models live · Loaded once at hh:mm · Start-up about 3 s"**. If it says *offline*, read the terminal window: the message names the file that failed its checksum.
-3. Press **P** for presenter mode (bigger type for the projector). Press **?** to show the shortcut list once, so you know it is there.
-4. Leave the rail switch on **Simple** for the class: every screen shows only the answer, the main chart and one short sentence. When the examiner asks a technical question, press **D** (or click **Detailed**): parameter counts, timings, input fingerprints, code references and raw API JSON appear in place, on every screen. Press **D** again to go back.
+2. Check the bottom of the menu: a green dot and **"Ready: 5 models on"**. If the dot is red, read the terminal window: the message names the file that failed its checksum.
+3. Press **P** for big text (for the projector). Press **?** to open the help once, so you know it is there.
+4. Leave the menu switch on **Easy** for the class: big results, plain words, and a short explanation when you point at anything. When the examiner asks a technical question, press **D** (or click **Expert**): the same screen opens with tables, curves, timings, input fingerprints, code references and raw API JSON. Press **D** again to go back.
 5. Turn Wi-Fi off once and reload: the app still works, because nothing comes from the internet.
 6. Keep `samples/stress_tests/` open in File Explorer for the unseen-file test.
-7. Run `python -m pytest` once; it should end with `107 passed`.
+7. Run `python -m pytest` once; it should end with `108 passed`.
 
 ## 30-second opening
 
 > Universities usually notice a dropout too late. EduGuard AI reads the 36 fields a university already has after the first year and estimates whether the student will drop out, stay enrolled past the normal time, or graduate. Our model, SG-FusionNet, turns 8 groups of related fields into tokens, lets them interact through self-attention, mixes that with a small dense network through a learned gate, and is trained with a class-balanced focal loss for the minority Enrolled class. Everything you will see is served live by one FastAPI process that loaded the five trained networks once, at start-up, and never trains anything.
 
-## Live demo script (about 9 minutes)
+## Easy demo for the class (about 6 minutes)
+
+Use the Easy view. Point at things while you talk: a short explanation appears by itself.
+
+| Time | Screen | Do | Say |
+| --- | --- | --- | --- |
+| 0:00 | **1 Check a student** | Click *Passed nothing*. | "This student passed no subjects. The computer says: likely to drop out, 93 % sure. This is a real student from the past, and that is what really happened." |
+| 0:30 | 1 | Drag *Semester 2, Units passed* to 7. | "Now the student passes everything in semester 2. The computer changes its mind, but it says *Not sure*, only 40 %. Then a person should decide." |
+| 1:00 | 1 | Drag *Semester 1, Units passed* to 7. Point at *Why did it say this?* | "Now it says: likely to graduate, 84 %. Here are the five strongest reasons." |
+| 1:30 | **2 Ask all 5 models** | Choose *Hard to tell*. | "Five models vote. Three say Dropout, one Enrolled, one Graduate. When only three agree, they were right about half of the time. When all five agree, 90 times out of 100." |
+| 2:15 | **3 Check a whole class** | Click *Try the demo class*. Click the first student. | "A whole class in one click. Eight may drop out. The student who needs help most is at the top, and one click shows why." |
+| 3:00 | **4 How good is it?** | Click the three questions one after the other. | "It is right for 76 of 100 students it never saw. Our model is the fairest to all three groups and finds the most Enrolled students. Two other models give slightly more right answers. We say both." |
+| 3:45 | **5 What each part does** | Click *The connector*. | "Without attention the score falls by 1.3 points. The changes are small, so we call them hints, not proof." |
+| 4:15 | **6 How it works** | Press *Play all steps*. | "Details, 8 groups, two readers, mix, answer. The numbers in steps 4 and 5 are live." |
+| 5:00 | **7 Try to break it** | Press *Run all 24 tests*, then click *A photo pretending to be a list*. | "Broken files and impossible numbers: it explains the problem and never crashes." |
+| 5:40 | **8 Behind the scenes** | Press *Send a question*. | "The models are loaded once and only answer. Nothing is learning now." |
+
+## Expert demo for the examiner (about 9 minutes)
+
+Press **D** first, so the menu shows *Predict, Compare models, Batch CSV, ...*
 
 | Time | Screen | Do | Say |
 | --- | --- | --- | --- |
@@ -24,19 +43,21 @@ This is the team's script for the class demo and the defense. The rubric weights
 | 0:30 | 01 Predict | In **What if?**, drag *Semester 2 → Units passed* from 0 to 7 (the average grade fills in at 12). | "The answer moves while I drag: each step is a live call without SHAP, about 20 ms; when I let go, the full answer with SHAP comes back. The Residual MLP jumps to Graduate (90 %), but SG-FusionNet says Enrolled with only 40 % and shows *Unsure: refer to an advisor*. One good semester after a failed one looks like a slow student, not a sure graduate." (F1, F3) |
 | 1:15 | 01 Predict | Point at the coloured slider tracks, hover one. | "Each track is coloured by what our model would answer at that value, with everything else fixed: one batch call of about 100 what-if rows. You can see where the answer flips before you move anything." |
 | 1:45 | 01 Predict | Drag *Semester 1 → Units passed* to 7. | "Now both say Graduate (85 % and 99 %)." Then point at **Why this answer?**: "the longest bars are the fields that moved this student's probability most, computed now, for this student." (F3) |
-| 2:15 | 01 Predict | Click the **Borderline** chip; press **D** once. | "Both models are below 60 %, so both say *Unsure*, and they disagree. In Detailed mode you see the exact margin, the 0.60 threshold (tuned on validation, not test), the forward-pass time and the input fingerprint that proves both models got the same tensor." Press **D** again. (F2, F3) |
+| 2:15 | 01 Predict | Click the **Borderline** chip. | "Both models are below 60 %, so both say *Unsure*, and they disagree. Under each answer you see the exact margin, the 0.60 threshold (tuned on validation, not test), the forward-pass time and the input fingerprint that proves both models got the same tensor." (F2, F3) |
 | 3:00 | **02 Compare** | Show the same student through all five models. | "One validation pass, one encoding pass, five models. Majority vote, probabilities and forward-pass time per model." (F2) |
 | 3:45 | **03 Batch CSV** | Load *01 valid UCI semicolon*, then *Try a broken file → missing columns*. | "A whole file works; a bad file gets a clear message that names the missing columns, never a traceback." (F1, F5) |
 | 4:45 | **04 Benchmarks** | Overview table, then click a cell of the confusion matrix, then *ROC curves* → Enrolled. | "Same 664 test students for all five models. We are best on Macro-F1, ROC-AUC, PR-AUC and Enrolled recall; the Residual MLP keeps the best accuracy. One seed is within noise, five seeds favour us." (F4) |
-| 5:45 | 04 Benchmarks | Press **D** (Detailed shows the Calibration, Training and Literature tabs), open *Calibration* and move the threshold slider; press **D** again afterwards. | "At 0.60 we flag about a fifth of students; accuracy on them is 47 % against 83 % on the rest. That is why the warning exists." |
+| 5:45 | 04 Benchmarks | Open the *Calibration* tab and move the threshold slider. | "At 0.60 we flag about a fifth of students; accuracy on them is 47 % against 83 % on the rest. That is why the warning exists." |
 | 6:30 | **05 Ablation** | Click variant B, then C. | "Removing attention costs the most Macro-F1. Removing the dense branch does not lower Macro-F1, but it costs Dropout recall. We report that honestly." |
-| 7:15 | **06 Architecture** | Press **T** to trace a real student through the network, then click the *Gate* block. Press **D**. | "The strip above the diagram says how this student's answer was mixed, for example 37 % from the attention branch and 63 % from the dense branch." After D: "Now you see the live tensor shapes, the parameter count of every block and the exact file and line in the code." Press **D** again. |
+| 7:15 | **06 Architecture** | Press **T** to trace a real student through the network, then click the *Gate* block. | "The strip above the diagram says how this student's answer was mixed, for example 37 % from the attention branch and 63 % from the dense branch." "Here are the live tensor shapes, the parameter count of every block and the exact file and line in the code." |
 | 8:00 | **07 Stress test** | Press **Run all**. | "24 cases, 15 files and 9 API calls: every one gets the expected status code and a readable message; zero server errors, zero tracebacks." (F5) |
 | 8:40 | **08 System** | Point to *loaded once* and *forbidden modules: none*. | "The weights were loaded once. No training module is imported by the server; that is checked at start-up." |
 
-Keys: `1` to `8` jump between screens, `Ctrl+Enter` predicts, `D` simple / detailed, `P` presenter mode.
+Keys: `1` to `8` jump between screens, `Ctrl+Enter` predicts, `D` easy / expert, `P` big text, `?` help.
 
 ## Unseen stress test playbook (defense step 2)
+
+Screen names below are the Expert ones (press **D**).
 
 | The examiner does | What happens | Where |
 | --- | --- | --- |
@@ -47,14 +68,14 @@ Keys: `1` to `8` jump between screens, `Ctrl+Enter` predicts, `D` simple / detai
 | Uploads an empty file or only a header | 400 `empty_file` / `no_rows`. | 03 Batch |
 | Deletes columns from a valid CSV | 422 `missing_fields`, listing each missing column (with a "did you mean" when the name is close). | 03 Batch |
 | Uploads a file with broken bytes | 400 `corrupted_file`. | 03 Batch |
-| Switches baseline / proposed on the same input | *Model* and *Compare with* selectors on 01 Predict, or the model switches on 02 Compare; in Detailed mode the input fingerprint proves identical input. | 01, 02 |
+| Switches baseline / proposed on the same input | *Model* and *Compare with* selectors on 01 Predict, or the model switches on 02 Compare; the input fingerprint proves identical input. | 01, 02 |
 | Gives a file of their own | Drop it on the *Bring your own file* zone in 07 Stress test or on 03 Batch; nothing on the server needs to change. | 07 |
 
 All 15 prepared files and their expected answers are listed in `samples/stress_tests/README.md`; `tests/test_api.py` checks them automatically.
 
 ## Live code and weight audit (defense step 3)
 
-Screen 06 shows this table live from `GET /audit` in Detailed mode (press **D**); the line numbers below were generated from the same function (`src/inference.py: code_map`).
+Screen 06 shows this table live from `GET /audit` in the Expert view (press **D**); the line numbers below were generated from the same function (`src/inference.py: code_map`).
 
 | Area | What to show | File : lines | Symbol |
 | --- | --- | --- | --- |
@@ -85,10 +106,10 @@ Screen 06 shows this table live from `GET /audit` in Detailed mode (press **D**)
 | Validation | Field rules (hard errors) | `src/input_validation.py:64-90` | `field_rules` |
 | Validation | Training-range and consistency warnings | `src/input_validation.py:327-382` | `RecordValidator.check_values` |
 | Validation | CSV upload parsing | `src/input_validation.py:171-232` | `parse_csv_bytes` |
-| Web app | Start-up: registry built once | `app/main.py:102-127` | `lifespan` |
-| Web app | POST /predict | `app/main.py:375-381` | `predict` |
-| Web app | POST /compare | `app/main.py:385-391` | `compare` |
-| Web app | Error handlers (no tracebacks) | `app/main.py:206-211` | `unhandled_error` |
+| Web app | Start-up: registry built once | `app/main.py:99-124` | `lifespan` |
+| Web app | POST /predict | `app/main.py:372-378` | `predict` |
+| Web app | POST /compare | `app/main.py:382-388` | `compare` |
+| Web app | Error handlers (no tracebacks) | `app/main.py:203-208` | `unhandled_error` |
 
 What to say for each:
 
@@ -152,7 +173,7 @@ Marks scale with authorship, so each member should commit their own part under t
 | Member | Owns | Suggested commits |
 | --- | --- | --- |
 | A | serving backend | `app/main.py`, `app/run.py`, `src/inference.py` (registry, audit), `src/input_validation.py`, `tests/` |
-| B | web frontend | `app/static/` (design system, charts, the eight screens), `docs/figures/system_architecture.svg`, screenshots |
+| B | web frontend | `app/static/` (design system, charts, the eight screens in an easy and an expert version, hover help), `docs/figures/system_architecture.svg`, screenshots |
 | C | evidence and documents | `src/export_dashboard.py`, `src/make_stress_samples.py`, `samples/`, `README.md`, `Final_Project_Report.*`, this guide |
 
 Commit in small steps with messages that say what changed (for example `serve: build ModelRegistry once in lifespan`, `ui: compare screen with five-model agreement`). See `docs/RELEASE_v3.0-terminal.md` for the tag commands.
@@ -164,4 +185,4 @@ Commit in small steps with messages that say what changed (for example `serve: b
 | Port 8000 busy | `run_app.bat` picks the next free port automatically and prints it. |
 | Browser shows an old page | `Ctrl+Shift+R` (the server sends no-cache headers, so this is rare). |
 | "Models unavailable" banner | Read the terminal message: a checksum or missing file. Restore `saved_models/` from Git. |
-| Projector too small | Press `P` for presenter mode, or `Ctrl` + `+`. |
+| Projector too small | Press `P` for big text, or `Ctrl` + `+`. |

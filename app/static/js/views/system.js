@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/system.js.
+//
 // 08 System & API. How EduGuard AI is served: one uvicorn process runs FastAPI
 // (app/main.py), whose lifespan() builds a single ModelRegistry (src/inference.py). The
 // registry reads and SHA-256-checks saved_models/ once; every route then answers from
@@ -2242,7 +2245,7 @@ function buildLayout(root) {
   el.runtime = h('div.sys-rt-body');
   el.sourceCtls = [];
   mount(root,
-    pageHead({ num: '08', section: 'Defense', title: 'System & API', lede: LEDE, actions: [el.pollInd] }),
+    pageHead({ title: 'System & API', lede: LEDE, actions: [el.pollInd] }),
     el.notice,
     buildFacts(),
     el.mini,
@@ -2332,7 +2335,7 @@ export default {
   async mount(root, ctx) {
     S.ctx = ctx;
     S.root = root;
-    mount(root, pageHead({ num: '08', section: 'Defense', title: 'System & API' }), skeleton(110), h('div', { style: { height: '16px' } }), skeleton(320));
+    mount(root, pageHead({ title: 'System & API' }), skeleton(110), h('div', { style: { height: '16px' } }), skeleton(320));
     api.onCall(handleCall);
     seedLog();
     S.source = hasStoreRecord() ? 'store' : 'default';

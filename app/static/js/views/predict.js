@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/predict.js.
+//
 // 01 Predict: course features F1 (raw input), F2 (proposed vs baseline on the exact same
 // input) and F3 (class, probability bars, latency, low-confidence flag and a live SHAP
 // explanation beside every prediction).
@@ -18,6 +21,7 @@ import {
 import { hBars, heatmap, ternary, sparkHistogram } from '../charts.js';
 import { api } from '../api.js';
 import { store, fieldIndex, fieldLabel } from '../store.js';
+import { SEMS, AGE, semFields, sliderDefs, toNumber, withChange as applyChange } from '../whatif.js';
 
 const PREFS = 'eduguard.predict.v1';
 const GROUP_TITLES = {
@@ -29,22 +33,11 @@ const NEGATIVE = '#8794a3';
 const DENSE = '#c4ab82';
 
 // What-if controls: the fields a teacher would actually ask about.
-const SEMS = ['1st', '2nd'];
-const semFields = (sem) => ({
-  enrolled: `Curricular units ${sem} sem (enrolled)`,
-  evaluations: `Curricular units ${sem} sem (evaluations)`,
-  approved: `Curricular units ${sem} sem (approved)`,
-  grade: `Curricular units ${sem} sem (grade)`,
-});
-const AGE = 'Age at enrollment';
 const TOGGLES = [
   { name: 'Tuition fees up to date', label: 'Fees paid on time' },
   { name: 'Scholarship holder', label: 'Scholarship' },
   { name: 'Debtor', label: 'Owes the university' },
 ];
-const GRADE_RANGE = [10, 18.5]; // passing grades on the 0-20 scale, inside the training range of both semesters
-const AGE_RANGE = [17, 60];
-
 const EXAMPLE_LABELS = {
   'at-risk-no-units': 'No units passed',
   'steady-graduate': 'Steady graduate',
@@ -69,15 +62,6 @@ const el = { rows: new Map(), groupButtons: new Map(), groupPanes: new Map(), wi
 let ctxRef = null;
 
 // ------------------------------------------------------------------ helpers
-function toNumber(v) {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  if (typeof v !== 'string') return null;
-  const t = v.trim().replace(',', '.');
-  if (t === '') return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
-
 function cleanRecord(record = S.record) {
   const out = {};
   for (const [k, v] of Object.entries(record)) {
@@ -132,44 +116,8 @@ function sourceFromSample(sample) {
 }
 
 // ------------------------------------------------------------------ what-if record logic
-function defaultGrade(sem) {
-  const median = S.fields.get(semFields(sem).grade)?.training?.median ?? 12;
-  return clamp(Math.round(median * 2) / 2, GRADE_RANGE[0], GRADE_RANGE[1]);
-}
-
-// One what-if change keeps the record consistent the way a real transcript is: passed units
-// never exceed the evaluations taken, and the average grade is 0 exactly when nothing was
-// passed. The same rule builds the sweep rows, so the slider colours match what dragging does.
-function withChange(record, name, value) {
-  const out = { ...record, [name]: value };
-  for (const sem of SEMS) {
-    const f = semFields(sem);
-    if (name !== f.approved) continue;
-    const evaluations = toNumber(out[f.evaluations]);
-    if (evaluations === null || evaluations < value) out[f.evaluations] = value;
-    const grade = toNumber(out[f.grade]);
-    if (value === 0) out[f.grade] = 0;
-    else if (!(grade > 0)) out[f.grade] = defaultGrade(sem);
-  }
-  return out;
-}
-
-function sliderDefs(record) {
-  const defs = new Map();
-  for (const sem of SEMS) {
-    const f = semFields(sem);
-    const enrolled = Math.max(0, Math.round(toNumber(record[f.enrolled]) ?? 0));
-    const passed = toNumber(record[f.approved]);
-    const grade = toNumber(record[f.grade]);
-    defs.set(f.approved, { kind: 'passed', sem, min: 0, max: Math.max(enrolled, passed ?? 0, 1), step: 1, value: passed, enabled: enrolled > 0 || (passed ?? 0) > 0, enrolled });
-    const lo = grade > 0 ? Math.min(GRADE_RANGE[0], Math.floor(grade * 2) / 2) : GRADE_RANGE[0];
-    const hi = Math.max(GRADE_RANGE[1], Math.ceil((grade ?? 0) * 2) / 2);
-    defs.set(f.grade, { kind: 'grade', sem, min: lo, max: hi, step: 0.5, value: grade, enabled: (passed ?? 0) > 0 });
-  }
-  const age = toNumber(record[AGE]);
-  defs.set(AGE, { kind: 'age', min: Math.min(AGE_RANGE[0], age ?? AGE_RANGE[0]), max: Math.max(AGE_RANGE[1], age ?? 0), step: 1, value: age, enabled: age !== null });
-  return defs;
-}
+// The same rule builds the sweep rows, so the slider colours match what dragging does.
+const withChange = (record, name, value) => applyChange(S.fields, record, name, value);
 
 function sweepValues(def) {
   if (!def.enabled) return [];
@@ -1312,7 +1260,7 @@ function applyParams(params) {
 export default {
   async mount(root, ctx) {
     ctxRef = ctx;
-    const head = () => pageHead({ num: '01', section: 'Live model', title: 'Predict one student' });
+    const head = () => pageHead({ title: 'Predict one student' });
     mount(root, head(), skeleton(420));
     // The three resources are needed before anything can be drawn. If the server is down, say so
     // in the page and wait for "Try again" (store.need forgets failed requests, so a retry refetches).
@@ -1340,7 +1288,7 @@ export default {
     el.modelPanel = right.querySelector('.model-panel');
     mount(root,
       pageHead({
-        num: '01', section: 'Live model', title: 'Predict one student',
+        title: 'Predict one student',
         lede: 'Pick a student or drag a slider. The models answer instantly, and the bars show why.',
       }),
       h('div.predict-layout', left, right));

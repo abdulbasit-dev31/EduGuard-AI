@@ -12,17 +12,24 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 | Validation of raw input and CSV files | `src/input_validation.py`, `configs/uci697_codebook.json`, `saved_models/preprocessors/input_profile.json` |
 | Benchmark data for the Benchmarks screen | `src/export_dashboard.py` → `experiments/dashboard/benchmarks.json`, `samples/demo_students.json` |
 | Stress-test files | `src/make_stress_samples.py` → `samples/stress_tests/` |
-| Tests | `pytest.ini`, `tests/` (107 tests) |
+| Tests | `pytest.ini`, `tests/` (108 tests) |
 | Live deployment (Vercel) | `src/numpy_runtime.py` (the same models without PyTorch), `requirements.txt` (web app only), `requirements-full.txt` (everything), `.python-version`, `vercel.json`, `tests/test_numpy_runtime.py` |
 | Documents | `README.md` (portfolio), `Final_Project_Report.pdf` / `.docx`, `docs/VIVA_GUIDE_FINAL.md`, `docs/figures/system_architecture.svg`, `docs/screenshots/` |
 
 ### Live deployment on Vercel
 
-The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch made the function 5.4 GB, and the limit is 500 MB. The server now has two engines that read the same stored files. PyTorch is used wherever it is installed (every reported number comes from it). The NumPy engine in `src/numpy_runtime.py` is used on Vercel; the deployed function is about 95 MB. On all 664 test students both engines predict the same class with all five models; `tests/test_numpy_runtime.py` holds the checks. `/health` reports the `engine`, and screen 08 shows it in Detailed mode.
+The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch made the function 5.4 GB, and the limit is 500 MB. The server now has two engines that read the same stored files. PyTorch is used wherever it is installed (every reported number comes from it). The NumPy engine in `src/numpy_runtime.py` is used on Vercel; the deployed function is about 95 MB. On all 664 test students both engines predict the same class with all five models; `tests/test_numpy_runtime.py` holds the checks. `/health` reports the `engine`, and screen 08 shows it in the Expert view.
 
-### Interface pass for the class demo
+### Easy view for everyone
 
-- **Simple / Detailed switch** in the left rail (key `D`), on every screen. *Simple* (the default) shows the answer, the main chart and one plain sentence; *Detailed* brings back parameter counts, timings, thresholds, input fingerprints, code references and raw API JSON. No fact was removed, only layered.
+- **Eight new easy screens** (`app/static/js/easy/`), now the default, written for people who have never heard of a neural network: *Check a student*, *Ask all 5 models*, *Check a whole class*, *How good is it?*, *What each part does*, *How it works*, *Try to break it*, *Behind the scenes*.
+- **An explanation on everything.** Point at a word, bar, button or picture, reach it with the keyboard, or tap it on a phone: a short bubble says what it means (`help.js`).
+- **The expert screens are unchanged in content.** The menu switch (key `D`) opens them; every easy screen also links to its expert version.
+- **Web-app look.** White menu with icons, larger text, cards, one blue for actions and one colour per result. The three result colours were checked for colour-blind readers. On a phone the menu folds into a button.
+- **Demo class.** `samples/class_demo_students.csv` holds 20 invented students; one click in *Check a whole class* runs them.
+
+### Interface pass for the class demo (expert screens)
+
 - **01 Predict:** *What if?* sliders for units passed, grades, fees, scholarship, debt and age. While dragging, the model answers without SHAP (about 20 ms); on release the full answer with SHAP comes back. Each slider track is coloured by the answer at every value (one `POST /predict/batch` call of about 100 what-if rows). Example students are one-click chips; the full 36-field form is one tab away.
 - **Calmer palette:** softer class colours, outline tags, only the winning class coloured in probability bars.
 - **Corrections found during the pass:** numbers that end in 5 now round half away from zero (MLP accuracy 0.758, as in the report, not 0.757); ablation means and t-tests are computed from the per-seed runs instead of re-rounding stored means (C Macro-F1 +0.002, D Enrolled recall −0.055); the Architecture screen no longer claims a checksum mismatch stops the server (it starts, loads no model and answers 503 `models_unavailable`); "Approved units" reads "Units passed".

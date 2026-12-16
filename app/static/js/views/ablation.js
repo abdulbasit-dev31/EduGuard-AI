@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/ablation.js.
+//
 // 05 Ablation study (Evidence): what each SG-FusionNet component contributes, measured
 // by retraining the model without it, and where the deployed model still fails.
 //
@@ -2208,8 +2211,6 @@ function headBlock() {
   const first = S.M?.variants[0]?.letter;
   const last = S.M?.variants[S.M.variants.length - 1]?.letter;
   return pageHead({
-    num: '05',
-    section: 'Evidence',
     title: 'Ablation study',
     lede: [
       h('span.simple-only', 'We remove one part of SG-FusionNet at a time, retrain it, and see what changes.'),
@@ -2218,7 +2219,7 @@ function headBlock() {
         : 'What each SG-FusionNet component contributes, and where the deployed model still fails.'),
     ],
     actions: S.M ? [
-      h('span.small.muted.ab-keys', { title: `Keys ${first}–${last} pick a variant on this screen. Variant D is Shift+D, because plain D switches Simple / Detailed on every screen.` },
+      h('span.small.muted.ab-keys', { title: `Keys ${first}–${last} pick a variant on this screen. Variant D is Shift+D, because plain D switches Easy / Expert on every screen.` },
         h('kbd', first), '–', h('kbd', last), ' pick a variant'),
       h('button.btn.btn-sm.tech', { type: 'button', onclick: downloadRuns, title: 'All per-seed ablation runs as CSV' }, icon('download', 15), 'Runs CSV'),
     ] : null,

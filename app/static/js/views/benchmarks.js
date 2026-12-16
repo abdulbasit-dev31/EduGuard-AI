@@ -1,3 +1,6 @@
+// This is the expert version of the screen, always drawn with body.detail set, so .tech parts
+// show and .simple-only twins do not. The easy version, the default, is js/easy/benchmarks.js.
+//
 // 04 Benchmarks: Lab Terminal feature F4. The held-out test evidence for SG-FusionNet
 // against the four Lab 3 baselines, split into seven in-page tabs so that each part fits
 // on a projector:
@@ -2288,7 +2291,7 @@ export default {
     el.body = h('div.bm-body');
     mount(root,
       pageHead({
-        num: '04', section: 'Evidence', title: 'Benchmarks',
+        title: 'Benchmarks',
         lede: 'How our model compares with the baselines on students it never saw.',
         actions: [h('a.btn.btn-sm.tech', { href: '/benchmarks', target: '_blank', rel: 'noopener', title: 'Open the JSON behind every number on this screen' }, icon('code', 15), 'GET /benchmarks')],
       }),
