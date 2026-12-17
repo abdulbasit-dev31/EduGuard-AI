@@ -80,23 +80,23 @@
   },
   "proposed": {
     "model": "EduGuard SG-FusionNet",
-    "variant": "A_full",
-    "filename": "best_model.pt",
+    "variant": "F_distilled",
     "framework": "PyTorch",
     "framework_version": "2.7.1+cpu",
-    "params": 52099,
-    "bytes": 231014,
-    "size_mb": 0.231014,
+    "params": 53059,
+    "bytes": 236006,
+    "size_mb": 0.236006,
     "seed": 42,
-    "best_val_epoch": 10,
-    "best_val_macro_f1": 0.7390177815689465,
-    "epochs_trained": 35,
-    "train_seconds": 28.1,
-    "sha256": "30d9ebd7f7be6fa1c1102c25a20176ca24ccef52f33fdc15b180ff7e9561abc7",
+    "best_val_epoch": 11,
+    "best_val_macro_f1": 0.7268793288459663,
+    "epochs_trained": 36,
+    "train_seconds": 44.5,
+    "sha256": "9ea9baaaf6f586d0acad9ef56648b996de724f2b49739cde6d96d7859bd97359",
     "path": "saved_models/proposed/best_model.pt",
+    "filename": "best_model.pt",
     "config": {
       "architecture": "EduGuard SG-FusionNet",
-      "variant": "A_full",
+      "variant": "F_distilled",
       "input_dim": 129,
       "outputs": 3,
       "group_names": [
@@ -123,9 +123,21 @@
       "focal_gamma": 1.0,
       "class_balance_beta": 0.999
     },
+    "progress_features": [
+      "Units passed / taken, semester 1",
+      "Units passed / taken, semester 2",
+      "Exams / units taken, semester 1",
+      "Exams / units taken, semester 2",
+      "Units passed / exams, semester 1",
+      "Units passed / exams, semester 2",
+      "Units not passed, semester 1",
+      "Units not passed, semester 2",
+      "Change in units passed",
+      "Change in grade"
+    ],
     "group_sizes": [
-      6,
-      6,
+      10,
+      12,
       12,
       4,
       14,
@@ -145,9 +157,15 @@
       "batch_size": 128,
       "early_stopping_patience": 25,
       "scheduler_patience": 8,
-      "scheduler_factor": 0.5,
-      "cpu_threads": 2
+      "scheduler_factor": 0.5
     },
+    "self_distillation": {
+      "teacher_folds": 5,
+      "teacher_repeats": 3,
+      "teacher_weight": 0.5,
+      "weight_average_decay": 0.99
+    },
+    "train_seconds_all_seeds_with_teachers": 547.3,
     "provenance": {
       "raw_csv_sha256": "3ef126de5cefff26eb11fbb4237f1a1401cb64b488e2f1d598c23cedeb4c45ae",
       "split_sha256": "7e28b0dd8b92bdfb74605e0a4efe9f2e81bc7cea548af6a84b68d3d9006a62ca",
@@ -176,7 +194,6 @@
       45,
       46
     ],
-    "full_model_reproduces_best_model": true,
     "checkpoints": {
       "A_full_seed42": {
         "filename": "saved_models/ablations/A_full_seed42.pt",
@@ -403,7 +420,8 @@
         "epochs_trained": 30,
         "sha256": "98a28b5e0c55190a4536232cc8f71f253252176cbce908dcec87d74af47b3bf9"
       }
-    }
+    },
+    "full_model_reproduces_lab4_model": true
   },
   "serving": {
     "input_profile.json": {
@@ -411,6 +429,142 @@
       "bytes": 32667,
       "built_by": "src/build_input_profile.py",
       "built_from": "train split only (3,096 rows), same rows as preprocessor.pkl"
+    }
+  },
+  "distilled_seeds": {
+    "F_distilled_seed42": {
+      "filename": "saved_models/ablations/F_distilled_seed42.pt",
+      "params": 53059,
+      "bytes": 236006,
+      "best_val_epoch": 11,
+      "best_val_macro_f1": 0.7268793288459663,
+      "epochs_trained": 36,
+      "sha256": "9ea9baaaf6f586d0acad9ef56648b996de724f2b49739cde6d96d7859bd97359"
+    },
+    "F_distilled_seed43": {
+      "filename": "saved_models/ablations/F_distilled_seed43.pt",
+      "params": 53059,
+      "bytes": 236006,
+      "best_val_epoch": 12,
+      "best_val_macro_f1": 0.7363799108160011,
+      "epochs_trained": 37,
+      "sha256": "23f29a805ebf375ba9a4c330f79151e7bef46bd69766f0389b5ef275875e3401"
+    },
+    "F_distilled_seed44": {
+      "filename": "saved_models/ablations/F_distilled_seed44.pt",
+      "params": 53059,
+      "bytes": 236006,
+      "best_val_epoch": 4,
+      "best_val_macro_f1": 0.7255462162454155,
+      "epochs_trained": 29,
+      "sha256": "1968af3918a214e50bb21ef3d576b44d60f511cc90f12e9e44a528ecf54c45ce"
+    },
+    "F_distilled_seed45": {
+      "filename": "saved_models/ablations/F_distilled_seed45.pt",
+      "params": 53059,
+      "bytes": 236006,
+      "best_val_epoch": 10,
+      "best_val_macro_f1": 0.7301140019013251,
+      "epochs_trained": 35,
+      "sha256": "2cb9a131689b8beae6ee15bde1700c322d6a17ba0d86452381e13c574f38aba4"
+    },
+    "F_distilled_seed46": {
+      "filename": "saved_models/ablations/F_distilled_seed46.pt",
+      "params": 53059,
+      "bytes": 236006,
+      "best_val_epoch": 7,
+      "best_val_macro_f1": 0.7307942118502027,
+      "epochs_trained": 32,
+      "sha256": "aefd0af1f1c442a65a1660173668787db35f97425507b623b6cccf5df5b3d182"
+    }
+  },
+  "proposed_lab4": {
+    "model": "EduGuard SG-FusionNet",
+    "variant": "A_full",
+    "filename": "lab4_model.pt",
+    "framework": "PyTorch",
+    "framework_version": "2.7.1+cpu",
+    "params": 52099,
+    "bytes": 231014,
+    "size_mb": 0.231014,
+    "seed": 42,
+    "best_val_epoch": 10,
+    "best_val_macro_f1": 0.7390177815689465,
+    "epochs_trained": 35,
+    "train_seconds": 28.1,
+    "sha256": "30d9ebd7f7be6fa1c1102c25a20176ca24ccef52f33fdc15b180ff7e9561abc7",
+    "path": "saved_models/proposed/lab4_model.pt",
+    "config": {
+      "architecture": "EduGuard SG-FusionNet",
+      "variant": "A_full",
+      "input_dim": 129,
+      "outputs": 3,
+      "group_names": [
+        "Semester 1 academics",
+        "Semester 2 academics",
+        "Prior education",
+        "Financial status",
+        "Demographics",
+        "Enrollment pathway",
+        "Family background",
+        "Macroeconomy"
+      ],
+      "grouping": "semantic",
+      "token_dim": 32,
+      "heads": 4,
+      "layers": 2,
+      "ffn_multiplier": 2,
+      "dense_width": 64,
+      "dropout": 0.2,
+      "attention_dropout": 0.2,
+      "use_attention": true,
+      "use_dense_branch": true,
+      "loss": "cb_focal",
+      "focal_gamma": 1.0,
+      "class_balance_beta": 0.999
+    },
+    "group_sizes": [
+      6,
+      6,
+      12,
+      4,
+      14,
+      33,
+      51,
+      3
+    ],
+    "class_balanced_weights": {
+      "Dropout": 0.91494,
+      "Enrolled": 1.351971,
+      "Graduate": 0.733089
+    },
+    "training_protocol": {
+      "max_epochs": 200,
+      "learning_rate": 0.001,
+      "weight_decay": 0.0001,
+      "batch_size": 128,
+      "early_stopping_patience": 25,
+      "scheduler_patience": 8,
+      "scheduler_factor": 0.5,
+      "cpu_threads": 2
+    },
+    "provenance": {
+      "raw_csv_sha256": "3ef126de5cefff26eb11fbb4237f1a1401cb64b488e2f1d598c23cedeb4c45ae",
+      "split_sha256": "7e28b0dd8b92bdfb74605e0a4efe9f2e81bc7cea548af6a84b68d3d9006a62ca",
+      "preprocessor_sha256": "042464dd6c9570d05a921e33832e26ee61e6c4b9af8e03278f36730714bd253c"
+    },
+    "preprocessors": {
+      "preprocessor.pkl": "042464dd6c9570d05a921e33832e26ee61e6c4b9af8e03278f36730714bd253c",
+      "feature_schema.json": "e0d50f30d83656429fa87fbe38a5a89f8d713b1b8586fe7f38a57b75929f5a4d",
+      "class_map.json": "5a16e8930dd7e448341034fd4486eaa3537ac572f0fd2b743989a04913c14efa",
+      "shap_background.npy": "103f41f23b69e6abd2ba92acef300aa7e98fcb11b9dbdfaddc8f62899fdb6a5f"
+    },
+    "environment": {
+      "python": "3.13.2",
+      "numpy": "2.2.6",
+      "pandas": "2.2.3",
+      "scikit_learn": "1.6.1",
+      "torch": "2.7.1+cpu"
     }
   }
 }

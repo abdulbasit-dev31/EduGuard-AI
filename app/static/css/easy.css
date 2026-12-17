@@ -56,7 +56,7 @@
 .ez-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .easy .ez-hero-actions .btn { height: 42px; padding: 0 18px; font-size: 1rem; }
 .ez-hero figure { margin: 0; position: relative; min-height: clamp(236px, 39vh, 380px); }
-.ez-hero figure img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ez-hero figure img, .ez-campus { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ez-hero figcaption { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 5px; background: rgba(255, 255, 255, .9); font-size: .76rem; color: var(--ink-2); }
 .easy .ez-title { margin: 18px 0 10px; font-size: 1.12rem; }
 .ez-answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -236,6 +236,8 @@
 .ez-part[aria-pressed="true"] { border-style: dashed; border-color: var(--dropout); background: var(--paper); }
 .ez-part[aria-pressed="true"] .ez-partart { filter: grayscale(1); opacity: .45; }
 .ez-part[aria-pressed="true"] .state { color: var(--dropout-ink); }
+.ez-lessons { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.ez-lessonart { width: 205px; height: auto; flex: none; }
 
 /* --------------------------------------------------------------- how it works */
 .ez-path { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }

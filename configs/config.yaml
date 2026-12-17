@@ -46,3 +46,11 @@ proposed:
   ablation_seeds: [42, 43, 44, 45, 46]
   shap_background_rows: 100
   shap_samples: 200
+# Lab Terminal: final training (src/self_distillation.py). Chosen by five-fold
+# cross-validation on the training and validation students only
+# (src/crossval_final.py, experiments/final_cross_validation.csv).
+self_distillation:
+  teacher_folds: 5
+  teacher_repeats: 3
+  teacher_weight: 0.5
+  weight_average_decay: 0.99

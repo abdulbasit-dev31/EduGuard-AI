@@ -34,7 +34,7 @@ def params(module):
     return sum(p.numel() for p in module.parameters())
 
 
-def trace(model):
+def trace(model, input_dim):
     """Record each stage's output shape with forward hooks."""
     captured = {}
 
@@ -47,15 +47,14 @@ def trace(model):
 
     handles = []
     named = dict(model.named_modules())
-    for name in ("tokenizer", "blocks.0.attention", "blocks.0.ffn.0", "blocks.0", "blocks.1",
+    for name in ("progress", "tokenizer", "blocks.0.attention", "blocks.0.ffn.0", "blocks.0", "blocks.1",
                  "token_norm", "dense_branch.stem", "dense_branch.block.1", "dense_branch.block",
                  "dense_branch", "fusion.gate", "fusion", "head"):
         if name in named:
             handles.append(named[name].register_forward_hook(hook(name)))
     for index, projection in enumerate(model.tokenizer.projections):
         handles.append(projection.register_forward_hook(hook(f"tokenizer.projections.{index}")))
-    features = torch.randn(TRACE_BATCH, model.dense_branch.stem.in_features if model.dense_branch
-                           else sum(p.in_features for p in model.tokenizer.projections))
+    features = torch.randn(TRACE_BATCH, input_dim)
     with torch.inference_mode():
         logits, details = model(features, return_details=True)
     for handle in handles:
@@ -69,6 +68,9 @@ def trace(model):
 def layer_table(model, config, captured):
     groups = config["group_names"]
     rows = [("Input", "Encoded student row (saved scaler + one-hot)", shape(captured["input"]), 0)]
+    if config.get("progress"):
+        rows.append(("Study progress", f"Append {len(config['progress']['names'])} ratios and differences "
+                     "(no weights)", shape(captured["progress"]), 0))
     for index, name in enumerate(groups):
         projection = model.tokenizer.projections[index]
         rows.append((f"Tokenizer {index + 1}", f"{name}: Linear({projection.in_features} -> {projection.out_features})",
@@ -87,7 +89,7 @@ def layer_table(model, config, captured):
             rows.append((f"Block {block + 1}", "MHSA + FFN, pre-LayerNorm, residual adds",
                          shape(captured[prefix]), params(module)))
     rows.append(("Readout", "LayerNorm, take CLS token", shape(captured["token_norm"][:, 0]), params(model.token_norm)))
-    rows.append(("Dense stem", f"Linear({config['input_dim']} -> {config['dense_width']})",
+    rows.append(("Dense stem", f"Linear({model.dense_branch.stem.in_features} -> {config['dense_width']})",
                  shape(captured["dense_branch.stem"]), params(model.dense_branch.stem)))
     rows.append(("Dense residual", f"LN, Linear({config['dense_width']} -> {2 * config['dense_width']}), GELU, Linear back, + skip",
                  shape(captured["dense_branch.block"]), params(model.dense_branch.block)))
@@ -143,8 +145,9 @@ def draw(config, captured, model, path):
     box(axis, 50, 97, 46, 5.2, "Raw student record: 36 UCI 697 fields",
         "", "#F3F4F6", "#9CA3AF")
     box(axis, 50, 88.6, 66, 6.0, "Saved Lab 3 preprocessor (saved_models/preprocessors/preprocessor.pkl)",
-        f"StandardScaler on 27 numeric + one-hot on 9 nominal fields (102 columns)  →  "
-        f"x {shape(captured['input'])}", "#F3F4F6", "#9CA3AF")
+        f"27 scaled numeric + 102 one-hot columns  →  x {shape(captured['input'])}"
+        + (f",  plus {len(config['progress']['names'])} study-progress values  →  {shape(captured['progress'])}"
+           if config.get("progress") else ""), "#F3F4F6", "#9CA3AF")
     arrow(axis, (50, 94.4), (50, 91.6))
 
     # Attention branch.
@@ -168,7 +171,7 @@ def draw(config, captured, model, path):
 
     # Residual dense branch.
     box(axis, right, 76, 36, 7.0, "Branch 2 · Residual dense (global view)",
-        f"Linear {config['input_dim']} → {width}\n{shape(captured['dense_branch.stem'])}",
+        f"Linear {model.dense_branch.stem.in_features} → {width}\n{shape(captured['dense_branch.stem'])}",
         "#EEF2FB", "#315EA8", tag="C: remove branch")
     box(axis, right, 61.5, 36, 12.0, "Pre-norm residual block",
         f"LN → Linear {width} → {2 * width} → GELU\n→ Dropout → Linear {2 * width} → {width}\n"
@@ -191,7 +194,8 @@ def draw(config, captured, model, path):
         "#FEF3E2", "#C36926")
     arrow(axis, (50, 22.2), (50, 18.9))
     box(axis, 50, 5.2, 70, 6.6, f"Softmax → P(Dropout, Enrolled, Graduate)  {shape(captured['probabilities'])}",
-        f"Training loss: class-balanced focal (β = {config['class_balance_beta']}, γ = {config['focal_gamma']:g})",
+        f"Training loss: ½ class-balanced focal (β = {config['class_balance_beta']}, γ = {config['focal_gamma']:g})"
+        " + ½ agreement with 15 teacher networks",
         "#FDECEC", "#B4443C", tag="D: plain CE")
     arrow(axis, (50, 12.0), (50, 8.7))
     axis.text(1, 0.4, f"B = batch size (128 in training, 1 in inference). Total trainable parameters: "
@@ -204,7 +208,7 @@ def draw(config, captured, model, path):
 def main():
     model, checkpoint = load_proposed_checkpoint(BEST_MODEL)
     config = checkpoint["config"]
-    captured = trace(model)
+    captured = trace(model, config["input_dim"])
     table = layer_table(model, config, captured)
     table.to_csv(PATHS["experiments"] / "lab4_architecture_shapes.csv", index=False)
     figures = PATHS["experiments"] / "figures"

@@ -24,7 +24,7 @@ from sklearn.metrics import precision_recall_curve, roc_curve
 
 from src.baselines.checkpoints import load_manifest, reload_checkpoint
 from src.baselines.models import BASELINES, logits_only
-from src.common import CLASS_NAMES, PATHS, ROOT, read_json, write_json
+from src.common import CLASS_NAMES, CONFIG, PATHS, ROOT, read_json, write_json
 from src.data_pipeline import SPLIT_FILE, load_raw, load_splits
 from src.inference import LOW_CONFIDENCE_THRESHOLD, MODEL_INFO, MODEL_ORDER, PROPOSED_KEY
 from src.metrics import classification_metrics, predict_probabilities
@@ -237,7 +237,7 @@ def main():
                 "enrolled_recall", "enrolled_f1", "graduate_f1", "train_macro_f1", "train_test_macro_f1_gap")},
             "per_class": [{k: (r(v) if k != "class" else v) for k, v in entry.items()} for entry in classes],
             "confusion": confusion.tolist(),
-            "seed_robustness": {col: r(robust[col]) for col in robust.index if col != "seeds"},
+            "seed_robustness": {col: r(robust[col], 6) for col in robust.index if col != "seeds"},
             "seed_runs": frame_records(seed_runs[seed_runs["model"] == name].drop(columns="model")),
             "curves": curves(test_y, probabilities[key]),
             "calibration": calibration(test_y, probabilities[key]),
@@ -265,6 +265,7 @@ def main():
     inference_check = read_json(EXPERIMENTS / "lab4_inference_check.json")
     split = read_json(EXPERIMENTS / "split_verification.json")
     shapes = pd.read_csv(EXPERIMENTS / "lab4_architecture_shapes.csv")
+    cross = pd.read_csv(EXPERIMENTS / "final_cross_validation.csv")
 
     failure_rows = []
     for _, case in failures.iterrows():
@@ -295,6 +296,17 @@ def main():
             "runs": frame_records(ablation_runs[["variant", "seed", "params", "best_val_epoch", "val_macro_f1",
                                                  "accuracy", "macro_f1", "roc_auc_ovr", "pr_auc_ap",
                                                  "enrolled_recall", "dropout_recall", "enrolled_f1"]]),
+            # the ablation study uses the Lab 4 network, without the study-progress inputs
+            "architecture_shapes": frame_records(pd.read_csv(EXPERIMENTS / "lab4_ablation_architecture_shapes.csv")),
+        },
+        "final_training": {
+            "teachers": CONFIG["self_distillation"]["teacher_folds"] * CONFIG["self_distillation"]["teacher_repeats"],
+            **CONFIG["self_distillation"],
+            "progress_features": manifest["proposed"]["progress_features"],
+            "before": "SG-FusionNet, Lab 4 training", "after": "SG-FusionNet, final",
+            "students": int(len(labels) - len(test_y)),
+            "cross_validation": frame_records(cross, 6),
+            "classical": frame_records(pd.read_csv(EXPERIMENTS / "final_classical_reference.csv"), 6),
         },
         "validation_tuning": frame_records(pd.read_csv(EXPERIMENTS / "lab4_validation_tuning.csv")),
         "attention": attention,

@@ -1,5 +1,6 @@
 // How good is it?: the test results as people out of 100, one honest comparison with the other
-// AIs, and the mistakes. Every number is read from GET /benchmarks.
+// AIs, and the mistakes. Every number is read from GET /benchmarks. The comparison uses the
+// average of five training runs, because one run can be lucky; the hover text gives the single run.
 
 import { h, mount, fmt, segmented, HEX, CLASSES, MODEL_SHORT, classColor } from '../dom.js';
 import { MOOD, ROBOT, robot } from './art.js';
@@ -30,9 +31,26 @@ function scoreCard(ours) {
     h('p.ez-say', 'Use it to notice students early, not to judge them.'));
 }
 
+// A method that is not a neural network, measured by cross-validation: an honest reference point.
+function classical() {
+  const best = Math.max(...(S.b.final_training?.classical || []).map((r) => r[S.q]));
+  return best > 0 ? `A classic method that is not deep learning (gradient boosting) reaches about ${fmt.num(best * 100, 0)}.` : '';
+}
+
+// The same comparison for the one training run that each AI uses in this app.
+function singleRun() {
+  const one = (m) => m.metrics[S.q];
+  const best = S.b.models.reduce((a, b) => (one(b) > one(a) ? b : a));
+  const ours = S.b.models.find((m) => m.key === OURS);
+  if (best.key === OURS) return 'In the single run used in this app, ours is first too.';
+  const gap = S.q === 'accuracy' ? `${Math.round((one(best) - one(ours)) * S.b.test_rows)} more of the ${S.b.test_rows} students right`
+    : `${fmt.num((one(best) - one(ours)) * 100, 1)} points more`;
+  return `In the single run used in this app, ${MODEL_SHORT[best.key]} got ${gap}.`;
+}
+
 function drawRace() {
   const q = QUESTIONS.find((x) => x.value === S.q);
-  const rows = S.b.models.map((m) => ({ m, v: m.metrics[S.q] })).sort((a, b) => b.v - a.v);
+  const rows = S.b.models.map((m) => ({ m, v: m.seed_robustness[`${S.q}_mean`] })).sort((a, b) => b.v - a.v);
   const place = rows.findIndex((r) => r.m.key === OURS) + 1;
   const ours = rows[place - 1];
   const gap = (a, b) => Math.abs(a - b) * 100;
@@ -47,7 +65,7 @@ function drawRace() {
         h('span.ez-bar', h('i', { style: { width: `${v * 100}%`, background: mine ? HEX.accent : HEX.ink4 } })),
         h('b.v', fmt.num(v * 100, 1)));
     })),
-    h('p.ez-say', note, ' ', helpDot(q.tip)));
+    h('p.ez-say', note, ' ', helpDot(`${q.tip} Every AI was trained five times; this is the average. ${singleRun()} ${classical()}`)));
 }
 
 function groupCard(ours) {

@@ -1,6 +1,6 @@
 # Release v3.0-terminal (Lab Terminal)
 
-This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-FusionNet. Nothing was retrained: the weights in `saved_models/` are the Lab 3 and Lab 4 checkpoints, checked against `saved_models/weights_manifest.json` every time the server starts.
+This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-FusionNet. The four baselines are the Lab 3 checkpoints, unchanged. SG-FusionNet was trained further for the final version (see *Final training* below); the Lab 4 network is kept as `saved_models/proposed/lab4_model.pt`. Every served file is checked against `saved_models/weights_manifest.json` when the server starts.
 
 ## What is new since v2.0 (Lab 4)
 
@@ -12,9 +12,17 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 | Validation of raw input and CSV files | `src/input_validation.py`, `configs/uci697_codebook.json`, `saved_models/preprocessors/input_profile.json` |
 | Benchmark data for the Benchmarks screen | `src/export_dashboard.py` → `experiments/dashboard/benchmarks.json`, `samples/demo_students.json` |
 | Stress-test files | `src/make_stress_samples.py` → `samples/stress_tests/` |
-| Tests | `pytest.ini`, `tests/` (108 tests) |
+| Tests | `pytest.ini`, `tests/` (116 tests) |
 | Live deployment (Vercel) | `src/numpy_runtime.py` (the same models without PyTorch), `requirements.txt` (web app only), `requirements-full.txt` (everything), `.python-version`, `vercel.json`, `tests/test_numpy_runtime.py` |
 | Documents | `README.md` (portfolio), `Final_Project_Report.pdf` / `.docx`, `docs/VIVA_GUIDE_FINAL.md`, `docs/figures/system_architecture.svg`, `docs/screenshots/` |
+
+### Final training of SG-FusionNet
+
+- **What changed** (`src/self_distillation.py`): ten study-progress inputs computed inside the network, averaged weights, and self-distillation from 15 cross-fitted SG-FusionNets. The app still runs one small network (53,059 parameters).
+- **How it was chosen** (`src/crossval_final.py`): five-fold cross-validation on training and validation students only. Macro-F1 0.711 → 0.719 and accuracy 0.763 → 0.771 against the Lab 4 training. The table also shows an MLP with the same extra training, which reaches a higher accuracy (0.776) but a lower Macro-F1 (0.710). Gradient boosting, scored on the same folds as a reference outside deep learning, reaches 0.786 accuracy and 0.720 Macro-F1.
+- **Test result**, seed 42: Macro-F1 0.705 → 0.713, accuracy 0.756 → 0.764, ROC-AUC 0.885 → 0.895. Five-seed mean: Macro-F1 0.723, accuracy 0.767, first among the five models on both.
+- **Where it shows in the app:** *Parts of the AI* has an *Extra lessons* card; the expert Ablation screen has the cross-validation table. *How good is it?* now compares the models by the average of five training runs, and its hover text gives the single run as well.
+- The example students, the five audited errors and all figures were made again from the new network. `Lab3_Technical_Report.pdf` and `Lab4_Experiment_Ablation_Report.pdf` stay as submitted.
 
 ### Live deployment on Vercel
 
@@ -22,7 +30,7 @@ The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch ma
 
 ### Smaller, with pictures
 
-- **A start page** (`app/static/js/easy/home.js`) with one question, two buttons, a photo of a COMSATS campus and a photo for each of the three answers.
+- **A start page** (`app/static/js/easy/home.js`) with one question, two buttons, a drawing of the COMSATS Attock Computer Science department and a photo for each of the three answers.
 - **Every easy page fits a laptop screen without scrolling** (checked at 1536 × 690, 1366 × 620 and 1280 × 600 inside the browser, and with big text). The menu shows four pages; the other five are folded under *Learn more*.
 - **Faces instead of codes.** Six example students have an invented name and a drawn face that looks sad, calm or happy with the answer. The five models are small robots. All drawings are SVG (`app/static/js/easy/art.js`).
 - **Three reasons instead of five.** The SHAP effects of the 36 fields are added up per group (they are additive, so nothing is lost); *Semester 2: passed 0 of 7 subjects* replaces a list of column names. The expert screen still shows every field.
@@ -48,7 +56,7 @@ The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch ma
 Run these from the project root; all must pass.
 
 ```bash
-python -m pytest                     # 107 passed
+python -m pytest                     # 116 passed
 python src/inference.py --model all --no-explain   # five predictions, "Decoupling check passed"
 python app/run.py                    # opens the app; 08 System shows 5 models, load_count 1
 ```

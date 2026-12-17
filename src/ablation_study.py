@@ -12,7 +12,9 @@ Each variant changes exactly one factor relative to the full model (A):
 The locked split, saved preprocessor, AdamW settings, batch size, schedule,
 early-stopping rule and seed are identical in every run. The required table
 uses seed 42. The same five variants are repeated with seeds 42-46 to show
-that each delta is larger than seed-to-seed noise.
+how each delta compares with seed-to-seed noise. This is the Lab 4 study: all
+variants, including (A), use the Lab 4 training of src/train_proposed.py. What
+the final training adds is measured separately in src/crossval_final.py.
 
 Outputs:
   saved_models/ablations/<variant>_seed<seed>.pt
@@ -38,7 +40,7 @@ from src.common import CONFIG, PATHS, read_json, sha256
 from src.data_pipeline import SCHEMA_FILE, load_splits
 from src.metrics import classification_metrics, latency_ms, predict_probabilities
 from src.proposed_model import VARIANTS, load_proposed_checkpoint, model_config
-from src.train_proposed import BEST_MODEL, train_model, update_manifest
+from src.train_proposed import LAB4_MODEL, train_model, update_manifest
 
 
 PRIMARY_SEED = CONFIG["seed"]
@@ -198,11 +200,11 @@ def main():
     figures.mkdir(parents=True, exist_ok=True)
     delta_plot(primary, summary, figures / "lab4_ablation_delta.png")
 
-    reproduced = same_weights(PATHS["ablations"] / f"A_full_seed{PRIMARY_SEED}.pt", BEST_MODEL)
+    reproduced = same_weights(PATHS["ablations"] / f"A_full_seed{PRIMARY_SEED}.pt", LAB4_MODEL)
     update_manifest("ablations", {
         "primary_seed": PRIMARY_SEED,
         "seeds": args.seeds,
-        "full_model_reproduces_best_model": reproduced,
+        "full_model_reproduces_lab4_model": reproduced,
         "checkpoints": {
             f"{record['variant']}_seed{record['seed']}": {
                 key: record[key] for key in (
@@ -217,7 +219,7 @@ def main():
     print(primary[columns].round(4).to_string())
     print(summary[["macro_f1_mean", "macro_f1_std", "delta_macro_f1_mean", "delta_macro_f1_std"]]
           .round(4).to_string())
-    print(f"(A) seed {PRIMARY_SEED} reproduces best_model.pt bit-for-bit: {reproduced}")
+    print(f"(A) seed {PRIMARY_SEED} reproduces lab4_model.pt bit-for-bit: {reproduced}")
 
 
 if __name__ == "__main__":

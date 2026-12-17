@@ -179,7 +179,7 @@ def learning_curve_figure(path):
     loss_axis.plot(history["epoch"], history["train_ce"], color="#0F766E", lw=2, label="Train CE")
     loss_axis.plot(history["epoch"], history["val_ce"], color="#315EA8", lw=2, label="Validation CE")
     loss_axis.plot(history["epoch"], history["train_loss"], color="#C36926", lw=1.4, ls=":",
-                   label="Train CB-Focal (objective)")
+                   label="Training objective (CB-Focal + teachers)")
     f1_axis.plot(history["epoch"], history["val_macro_f1"], color="#C0262D", lw=2,
                  label="Validation Macro-F1")
     for axis in (loss_axis, f1_axis):
@@ -331,7 +331,7 @@ def evaluate():
     proposed, checkpoint = load_proposed_checkpoint(BEST_MODEL)
     models[PROPOSED] = proposed
     meta[PROPOSED] = {"category": "Proposed (Ours)",
-                      "reference": "EduGuard SG-FusionNet: semantic-group MHSA + gated residual fusion + CB-Focal",
+                      "reference": "EduGuard SG-FusionNet: semantic-group MHSA + gated residual fusion + CB-Focal + self-distillation",
                       "params": count_parameters(proposed), "lab3_macro_f1": np.nan}
 
     timings = {label: [] for label in models}
@@ -421,7 +421,8 @@ def evaluate():
     difference = float(np.abs(raw_probabilities - probabilities[PROPOSED]).max())
     example = predictor.predict(PATHS["samples"] / "unseen_student.json", top_k=10)
     save_explanation_plot(example, FIGURES / "lab4_inference_example.png")
-    example["explanation"].pop("all_contributions")
+    for detail in ("all_contributions", "per_class", "attention_maps", "gate_values", "groups"):
+        example["explanation"].pop(detail, None)
     write_json(EXPERIMENTS / "lab4_inference_check.json", {
         "max_abs_probability_difference_raw_vs_encoded": difference,
         "consistent": difference < 1e-5,

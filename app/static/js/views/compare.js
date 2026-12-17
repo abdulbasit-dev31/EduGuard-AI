@@ -1198,7 +1198,7 @@ function latencyCaption(resp) {
     else parts.push(`${ours.model_name}’s forward pass took ${fmt.ms(fwdOf(ours))}, ${(fwdOf(ours) / Math.max(1e-6, fwdOf(fastest))).toFixed(1)}× the fastest (${fastest.model_name}, ${fmt.ms(fwdOf(fastest))}).`);
   }
   parts.push(`The shared encoding ran once (${fmt.ms(enc)}), ${enc >= total ? 'longer than' : 'shorter than'} ${allOf(rs.length)} forward passes together (${fmt.ms(total)}).`);
-  parts.push('Black ticks: the offline Lab 4 benchmark median for one student on one CPU thread. A single live call is noisier; Re-run to measure again.');
+  parts.push('Black ticks: the offline benchmark median for one student on one CPU thread. A single live call is noisier; Re-run to measure again.');
   return parts.join(' ');
 }
 

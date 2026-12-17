@@ -137,8 +137,8 @@ export function reasons(schema, fields, record, contributions, n = 3) {
 const STUDENTS = {
   'at-risk-no-units': { name: 'Sara', note: 'Passed nothing', look: { skin: 1, hair: 1, shirt: 1, style: 'long' } },
   'steady-graduate': { name: 'Hina', note: 'Passed everything', look: { skin: 0, hair: 0, shirt: 1, style: 'scarf' } },
-  'enrolled-ours-right': { name: 'Nadia', note: 'Passed about half', look: { skin: 2, hair: 0, shirt: 2, style: 'bun', glasses: true } },
-  borderline: { name: 'Ali', note: 'Missed two subjects', look: { skin: 1, hair: 2, shirt: 0, style: 'short' } },
+  'enrolled-ours-right': { name: 'Nadia', note: 'Passed 5 of 8', look: { skin: 2, hair: 0, shirt: 2, style: 'bun', glasses: true } },
+  borderline: { name: 'Ali', note: 'Fees not paid', look: { skin: 1, hair: 2, shirt: 0, style: 'short' } },
   'split-vote': { name: 'Omar', note: 'Hard to tell', look: { skin: 2, hair: 0, shirt: 4, style: 'curly' } },
   'mature-evening': { name: 'Rashid', note: 'Age 55, fees late', look: { skin: 1, hair: 0, shirt: 5, style: 'old', old: true, glasses: true } },
 };

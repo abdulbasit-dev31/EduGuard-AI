@@ -1,8 +1,8 @@
-// Home: what the app is for, in one look. A photo, one question, two buttons, and the three
+// Home: what the app is for, in one look. A picture, one question, two buttons, and the three
 // answers the AI can give.
 
 import { h, icon, mount, CLASSES } from '../dom.js';
-import { photo } from './art.js';
+import { campus, photo } from './art.js';
 import { OUTCOME, outcomeIcon } from './kit.js';
 
 const ANSWERS = {
@@ -21,8 +21,7 @@ export default {
           h('div.ez-hero-actions',
             h('a.btn.btn-primary', { href: '#/predict' }, icon('user', 18), 'Check a student'),
             h('a.btn', { href: '#/batch' }, icon('users', 18), 'Check a class'))),
-        h('figure', photo('campus', 'A COMSATS University building with a long path and trees in front'),
-          h('figcaption', 'COMSATS Abbottabad. Photo: Majidiqbalwiki, ', h('a', { href: 'https://creativecommons.org/licenses/by-sa/3.0/', target: '_blank', rel: 'noopener' }, 'CC BY-SA 3.0')))),
+        h('figure', campus(), h('figcaption', 'Computer Science, COMSATS Attock (drawing)'))),
       h('h2.ez-title', 'The AI gives one of three answers'),
       h('div.ez-answers', CLASSES.map((c) => h(`article.ez-kind.o-${c}`, { 'data-tip': OUTCOME[c].tip, tabindex: '0' },
         photo(ANSWERS[c].photo, ANSWERS[c].alt),

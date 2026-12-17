@@ -461,6 +461,10 @@ class Eager:
     def div_const(self, x, c):
         return x / F32(c)
 
+    def ratio(self, a, b):
+        """a / max(b, 1), used by the study-progress step."""
+        return a / np.maximum(b, F32(1))
+
     def matmul(self, a, b):
         return a @ b
 
@@ -613,6 +617,11 @@ class Tape(Eager):
     def div_const(self, x, c):
         c = F32(c)
         return self._record(x.value / c, (x, lambda g: g / c))
+
+    def ratio(self, a, b):
+        av, bv = self.value(a), np.maximum(self.value(b), F32(1))
+        inside = self.value(b) >= 1                                # clamp passes no gradient below 1
+        return self._record(av / bv, (a, lambda g: g / bv), (b, lambda g: -g * inside * av / (bv * bv)))
 
     def matmul(self, a, b):
         av, bv = self.value(a), self.value(b)
@@ -786,9 +795,27 @@ class SGFusionNet(_Network):
         self.groups = [np.asarray(group, dtype=np.int64) for group in config["groups"]]
         self.dim, self.heads, self.layers = config["token_dim"], config["heads"], config["layers"]
         self.use_attention, self.use_dense = config["use_attention"], config["use_dense_branch"]
+        self.progress = config.get("progress")
+        if self.progress:
+            p = self.progress
+            spread = np.asarray(p["spread"])
+            self.progress_constants = [np.asarray(v, dtype=F32) for v in (
+                p["scale"], p["mean"], 1.0 / spread, -np.asarray(p["center"]) / spread)]
+
+    def with_progress(self, ops, x):
+        """src/proposed_model.py:StudyProgress: append ten ratios and differences to the columns."""
+        p = self.progress
+        scale, mean, gain, shift = self.progress_constants
+        real = ops.affine(ops.getitem(x, (slice(None), np.asarray(p["columns"]))), scale, mean)
+        field = [ops.getitem(real, (slice(None), i)) for i in range(len(p["columns"]))]
+        values = [ops.ratio(field[a], field[b]) if kind == "ratio"
+                  else ops.add(field[a], ops.affine(field[b], F32(-1), F32(0)))
+                  for kind, a, b in zip(p["kinds"], p["left"], p["right"])]
+        return ops.concat([x, ops.affine(ops.stack(values, axis=1), gain, shift)], axis=1)
 
     def expected_state(self):
         d, c = self.dim, self.config
+        width = c["input_dim"] + (len(self.progress["names"]) if self.progress else 0)
         keys = {}
         if self.use_attention:
             keys["cls_token"] = (1, 1, d)
@@ -807,7 +834,7 @@ class SGFusionNet(_Network):
         keys.update(_ln_keys("token_norm", d))
         if self.use_dense:
             w = c["dense_width"]
-            keys.update(_linear_keys("dense_branch.stem", c["input_dim"], w))
+            keys.update(_linear_keys("dense_branch.stem", width, w))
             keys.update(_ln_keys("dense_branch.block.0", w))
             keys.update(_linear_keys("dense_branch.block.1", w, 2 * w))
             keys.update(_linear_keys("dense_branch.block.4", 2 * w, w))
@@ -828,6 +855,8 @@ class SGFusionNet(_Network):
     def logits(self, x, ops, details=None):
         s = self.state
         batch = ops.value(x).shape[0]
+        if self.progress:
+            x = self.with_progress(ops, x)                                                # [B, 139]
         tokens = ops.stack([self._lin(ops, ops.getitem(x, (slice(None), group)), f"tokenizer.projections.{i}")
                             for i, group in enumerate(self.groups)], axis=1)               # [B, G, d]
         if self.use_attention:

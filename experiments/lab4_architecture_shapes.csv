@@ -1,7 +1,8 @@
 stage,operation,output_shape,params
 Input,Encoded student row (saved scaler + one-hot),"[B, 129]",0
-Tokenizer 1,Semester 1 academics: Linear(6 -> 32),"[B, 32]",224
-Tokenizer 2,Semester 2 academics: Linear(6 -> 32),"[B, 32]",224
+Study progress,Append 10 ratios and differences (no weights),"[B, 139]",0
+Tokenizer 1,Semester 1 academics: Linear(10 -> 32),"[B, 32]",352
+Tokenizer 2,Semester 2 academics: Linear(12 -> 32),"[B, 32]",416
 Tokenizer 3,Prior education: Linear(12 -> 32),"[B, 32]",416
 Tokenizer 4,Financial status: Linear(4 -> 32),"[B, 32]",160
 Tokenizer 5,Demographics: Linear(14 -> 32),"[B, 32]",480
@@ -14,7 +15,7 @@ Block 1 MHSA,"4 heads x 8 dims, attention weights","[B, 4, 9, 9]",4288
 Block 1 FFN,Linear(32 -> 64) GELU Linear,"[B, 9, 64] hidden",4256
 Block 2,"MHSA + FFN, pre-LayerNorm, residual adds","[B, 9, 32]",8544
 Readout,"LayerNorm, take CLS token","[B, 32]",64
-Dense stem,Linear(129 -> 64),"[B, 64]",8320
+Dense stem,Linear(139 -> 64),"[B, 64]",8960
 Dense residual,"LN, Linear(64 -> 128), GELU, Linear back, + skip","[B, 64]",16704
 Dense projection,"LN, Linear(64 -> 32)","[B, 32]",2208
 Fusion gate,g = sigmoid(W [z_att ; z_dense] + b),"[B, 32]",2080

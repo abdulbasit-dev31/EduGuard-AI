@@ -143,5 +143,36 @@ def test_cli_rejects_bad_input_with_exit_code_2(tmp_path):
 
 
 def test_forbidden_list_covers_training_entry_points():
-    for name in ("src.train_proposed", "src.ablation_study", "src.losses", "src.data_pipeline"):
+    for name in ("src.train_proposed", "src.ablation_study", "src.losses", "src.data_pipeline",
+                 "src.self_distillation", "src.crossval_final"):
         assert name in FORBIDDEN_MODULES
+
+
+def test_teachers_only_judge_students_they_never_saw():
+    """Self-distillation: a teacher that had seen a student would just repeat the label."""
+    pytest.importorskip("torch")
+    from src.self_distillation import RECIPE, teacher_jobs
+
+    labels = np.repeat([0, 1, 2], (90, 50, 160))
+    judged = np.zeros(len(labels), dtype=int)
+    for _, fitted, left_out in teacher_jobs(labels, 42):
+        assert not set(fitted) & set(left_out)
+        judged[left_out] += 1
+    assert (judged == RECIPE["teacher_repeats"]).all()
+
+
+def test_study_progress_values(registry, student):
+    """The ratios inside the network equal the ones worked out by hand from the raw record."""
+    torch = pytest.importorskip("torch")
+    from src.proposed_model import PROGRESS_FEATURES, StudyProgress, load_proposed_checkpoint
+
+    settings = load_proposed_checkpoint(ROOT / "saved_models" / "proposed" / "best_model.pt")[1]["config"]["progress"]
+    record = {**student, "Curricular units 1st sem (enrolled)": 6, "Curricular units 1st sem (approved)": 3,
+              "Curricular units 2nd sem (enrolled)": 0, "Curricular units 2nd sem (approved)": 0}
+    shared = registry.shared
+    encoded = shared.encode(shared.typed(shared.validate(pd.DataFrame([record]), strict=False)[0]))
+    values = StudyProgress(settings)(torch.from_numpy(encoded)).numpy()[0, encoded.shape[1]:]
+    for value, (name, _, kind, left, right), center, spread in zip(
+            values, PROGRESS_FEATURES, settings["center"], settings["spread"]):
+        by_hand = record[left] / max(record[right], 1) if kind == "ratio" else record[left] - record[right]
+        assert abs(value * spread + center - by_hand) < 1e-3, name

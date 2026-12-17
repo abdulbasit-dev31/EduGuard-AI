@@ -28,7 +28,7 @@ def test_index_and_static_files(client):
             assert client.get(f"/static/js/{version}/{screen}.js").status_code == 200, (version, screen)
     for path in ("js/easy/home.js", "js/easy/art.js", "js/easy/kit.js"):
         assert client.get(f"/static/{path}").status_code == 200, path
-    for photo in ("campus", "leaving", "studying", "graduates", "hall"):
+    for photo in ("leaving", "studying", "graduates", "hall"):
         image = client.get(f"/static/img/photos/{photo}.webp")
         assert image.status_code == 200 and image.content[8:12] == b"WEBP", photo
 

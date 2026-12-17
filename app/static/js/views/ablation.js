@@ -352,7 +352,7 @@ function significance() {
 }
 
 function archInfo(b) {
-  const rows = b.architecture_shapes || [];
+  const rows = b.ablation?.architecture_shapes || b.architecture_shapes || [];
   const pick = (re) => rows.filter((r) => re.test(r.stage || ''));
   const total = (re) => {
     const hit = pick(re);
@@ -381,6 +381,29 @@ function archInfo(b) {
     proj: dims('Dense projection')[0] || null,
     sum: all.every((p) => p != null) ? all.reduce((a, p) => a + p, 0) : null,
   };
+}
+
+// Cross-validation of the final training (src/crossval_final.py); the test split is not used.
+function finalTraining(t) {
+  const trees = (t.classical || []).map((r) => `${r.model} ${fmt.num(r.macro_f1, 3)} Macro-F1, ${fmt.num(r.accuracy, 3)} accuracy`).join('; ');
+  const rows = t.cross_validation;
+  const top = (key) => Math.max(...rows.map((r) => r[key]));
+  const metric = (key, label) => ({
+    key: `${key}_mean`, label, align: 'r',
+    render: (r) => h('span.mono', { class: r[`${key}_mean`] === top(`${key}_mean`) ? 'ab-strong' : null }, `${fmt.num(r[`${key}_mean`], 3)} ± ${fmt.num(r[`${key}_std`], 3)}`),
+  });
+  return h('section.panel.flush.tech',
+    h('header.panel-head', h('div', h('h3.panel-title', 'What the final training adds'),
+      h('div.panel-sub', `Five-fold cross-validation on the ${fmt.int(t.students)} training and validation students; the test split is not used`))),
+    h('div.panel-body', sortableTable({
+      compact: true, rows, rowClass: (r) => (r.model === t.after ? 'ours' : null),
+      columns: [
+        { key: 'model', label: 'Model and training', render: (r) => r.model },
+        metric('macro_f1', 'Macro-F1'), metric('accuracy', 'Accuracy'), metric('roc_auc_ovr', 'ROC-AUC'), metric('enrolled_recall', 'Enrolled recall'),
+        { key: 'final_better_macro_f1', label: 'Final wins', align: 'r', title: 'Runs in which the final model has the higher Macro-F1', render: (r) => h('span.mono', r.model === t.after ? '—' : `${r.final_better_macro_f1}/${r.runs}`) },
+      ],
+    })),
+    h('footer.panel-foot', h('p.small.muted', `Mean ± sd over 4 seeds of 5 folds. “Progress” adds ${t.progress_features.length} ratios such as units passed divided by units taken; “avg” keeps a running average of the weights; “final” also learns from ${t.teachers} teacher networks. The last row gives the MLP the same three extras as a control.${trees ? ` For reference, classical methods on the same folds: ${trees}.` : ''} Source: experiments/final_cross_validation.csv, final_classical_reference.csv.`)));
 }
 
 // ------------------------------------------------------------------ small helpers
@@ -2214,6 +2237,7 @@ function headBlock() {
     title: 'Ablation study',
     lede: [
       h('span.simple-only', 'We remove one part of SG-FusionNet at a time, retrain it, and see what changes.'),
+      S.b?.final_training ? h('span.tech', 'All variants use the Lab 4 training; what the final training adds is measured in its own table below. ') : null,
       h('span.tech', S.M
         ? `${nLesions} lesions of SG-FusionNet, each retrained with ${nSeeds} seeds (${seedRange(S.M.seeds)}). Every delta is paired against the full model trained with the same seed${testRows ? `, on the same ${fmt.int(testRows)} test students` : ''}.`
         : 'What each SG-FusionNet component contributes, and where the deployed model still fails.'),
@@ -2320,7 +2344,7 @@ function build(root) {
     h('h2.section', { id: 'ab-errors' }, 'Where the model still fails'),
     h('p.section-lede', counts
       ? [h('span.simple-only', `The deployed model gets ${fmt.int(counts.err)} of ${fmt.int(counts.n)} test students wrong (${fmt.pct(counts.err / counts.n, 1)}).`),
-        h('span.tech', `The deployed model (variant A, seed ${SINGLE_SEED}) misclassifies ${fmt.int(counts.err)} of ${fmt.int(counts.n)} test students. Which mistakes dominate, where the model reads, and ${nCases} confident failures traced to a cause.`)]
+        h('span.tech', `The deployed model (final training, seed ${SINGLE_SEED}) misclassifies ${fmt.int(counts.err)} of ${fmt.int(counts.n)} test students. Which mistakes dominate, where the model reads, and ${nCases} confident failures traced to a cause.`)]
       : 'Which mistakes dominate, and failures traced to a cause.'),
     h('div.ab-err-grid',
       h('section.panel.ab-cm-panel',
@@ -2347,6 +2371,7 @@ function build(root) {
     hero,
     diagram,
     tablePanel,
+    S.b.final_training ? guard('The final training', () => finalTraining(S.b.final_training)) : null,
     tuning,
     errors);
 

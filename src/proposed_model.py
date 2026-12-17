@@ -15,6 +15,12 @@ preprocessor. It answers three findings of the Lab 3 gap analysis:
 3. Enrolled is the minority class.  Training uses a class-balanced focal loss
    (see src/losses.py), not plain cross-entropy.
 
+The final model (Lab Terminal, src/self_distillation.py) adds one input step.
+StudyProgress computes ten values a tutor would look at, such as units passed
+divided by units taken, from eight of the encoded columns. Networks find
+ratios hard to learn from 3,096 students. The step has no trained weights and
+the model still receives the same 129 columns as every baseline.
+
 The ablation switches (use_attention, use_dense_branch, grouping) let
 src/ablation_study.py remove one component at a time. This file defines the
 network only. It never reads the dataset, so src/inference.py can import it.
@@ -93,6 +99,22 @@ GROUP_SHORT_NAMES = {
     "Macroeconomy": "Macro-econ.",
 }
 
+# The study-progress step: (name, group, kind, left field, right field).
+# "ratio" is left / max(right, 1) and "difference" is left - right, in real units.
+_S1, _S2 = "Curricular units 1st sem", "Curricular units 2nd sem"
+PROGRESS_FEATURES = (
+    ("Units passed / taken, semester 1", "Semester 1 academics", "ratio", f"{_S1} (approved)", f"{_S1} (enrolled)"),
+    ("Units passed / taken, semester 2", "Semester 2 academics", "ratio", f"{_S2} (approved)", f"{_S2} (enrolled)"),
+    ("Exams / units taken, semester 1", "Semester 1 academics", "ratio", f"{_S1} (evaluations)", f"{_S1} (enrolled)"),
+    ("Exams / units taken, semester 2", "Semester 2 academics", "ratio", f"{_S2} (evaluations)", f"{_S2} (enrolled)"),
+    ("Units passed / exams, semester 1", "Semester 1 academics", "ratio", f"{_S1} (approved)", f"{_S1} (evaluations)"),
+    ("Units passed / exams, semester 2", "Semester 2 academics", "ratio", f"{_S2} (approved)", f"{_S2} (evaluations)"),
+    ("Units not passed, semester 1", "Semester 1 academics", "difference", f"{_S1} (enrolled)", f"{_S1} (approved)"),
+    ("Units not passed, semester 2", "Semester 2 academics", "difference", f"{_S2} (enrolled)", f"{_S2} (approved)"),
+    ("Change in units passed", "Semester 2 academics", "difference", f"{_S2} (approved)", f"{_S1} (approved)"),
+    ("Change in grade", "Semester 2 academics", "difference", f"{_S2} (grade)", f"{_S1} (grade)"),
+)
+
 # Ablation variants. Each one changes exactly one factor relative to A.
 VARIANTS = {
     "A_full": {
@@ -170,6 +192,53 @@ def feature_groups(schema, grouping="semantic"):
     if sorted(column for group in groups for column in group) != list(range(len(owners))):
         raise ValueError("Groups must partition the encoded columns.")
     return names, groups
+
+
+def progress_settings(schema, scaler, train_x):
+    """Numbers the study-progress step needs, all taken from the training split.
+
+    `scaler` is the fitted StandardScaler, used to turn the columns back into real units.
+    `center` and `spread` standardise the ten new values. The result is stored in the checkpoint.
+    """
+    fields = sorted({field for _, _, _, left, right in PROGRESS_FEATURES for field in (left, right)})
+    position = {name: i for i, name in enumerate(schema["numeric_features"])}
+    settings = {
+        "names": [feature[0] for feature in PROGRESS_FEATURES],
+        "columns": [schema["encoded_features"].index(f"numeric__{field}") for field in fields],
+        "mean": [float(scaler.mean_[position[field]]) for field in fields],
+        "scale": [float(scaler.scale_[position[field]]) for field in fields],
+        "kinds": [feature[2] for feature in PROGRESS_FEATURES],
+        "left": [fields.index(feature[3]) for feature in PROGRESS_FEATURES],
+        "right": [fields.index(feature[4]) for feature in PROGRESS_FEATURES],
+        "center": [0.0] * len(PROGRESS_FEATURES), "spread": [1.0] * len(PROGRESS_FEATURES),
+    }
+    with torch.inference_mode():
+        values = StudyProgress(settings)(torch.from_numpy(train_x))[:, train_x.shape[1]:].double()
+    settings["center"] = values.mean(dim=0).tolist()
+    settings["spread"] = values.std(dim=0, unbiased=False).tolist()
+    return settings
+
+
+class StudyProgress(nn.Module):
+    """Append the study-progress values to the encoded columns: [B, 129] -> [B, 139]. No weights."""
+
+    def __init__(self, settings):
+        super().__init__()
+        self.kinds, self.left, self.right = settings["kinds"], settings["left"], settings["right"]
+        spread = np.asarray(settings["spread"])
+        constants = {"mean": settings["mean"], "scale": settings["scale"], "gain": 1.0 / spread,
+                     "shift": -np.asarray(settings["center"]) / spread}
+        self.register_buffer("columns", torch.tensor(settings["columns"], dtype=torch.long), persistent=False)
+        for name, value in constants.items():
+            self.register_buffer(name, torch.tensor(np.asarray(value), dtype=torch.float32), persistent=False)
+
+    def forward(self, features):
+        real = features.index_select(1, self.columns) * self.scale + self.mean
+        values = [
+            real[:, left] / real[:, right].clamp(min=1) if kind == "ratio" else real[:, left] - real[:, right]
+            for kind, left, right in zip(self.kinds, self.left, self.right)
+        ]
+        return torch.cat([features, torch.stack(values, dim=1) * self.gain + self.shift], dim=1)
 
 
 class GroupTokenizer(nn.Module):
@@ -278,10 +347,12 @@ class SGFusionNet(nn.Module):
     def __init__(
         self, input_dim, groups, outputs=3, token_dim=32, heads=4, layers=2,
         ffn_multiplier=2, dense_width=64, dropout=0.1, attention_dropout=0.1,
-        use_attention=True, use_dense_branch=True,
+        use_attention=True, use_dense_branch=True, progress=None,
     ):
         super().__init__()
         self.use_attention = use_attention
+        self.progress = StudyProgress(progress) if progress else None
+        input_dim += len(progress["names"]) if progress else 0
         self.tokenizer = GroupTokenizer(groups, token_dim)
         if use_attention:
             self.cls_token = nn.Parameter(torch.empty(1, 1, token_dim))
@@ -309,6 +380,8 @@ class SGFusionNet(nn.Module):
         )
 
     def forward(self, features, return_details=False):
+        if self.progress is not None:
+            features = self.progress(features)                             # [B, 129] -> [B, 139]
         tokens = self.tokenizer(features)                                  # [B, G, d]
         if self.use_attention:
             cls = self.cls_token.expand(len(features), -1, -1)
@@ -349,11 +422,14 @@ def attention_rollout(attention_maps):
     return relevance / relevance.sum(dim=-1, keepdim=True)
 
 
-def model_config(schema, settings, variant="A_full"):
+def model_config(schema, settings, variant="A_full", progress=None):
     """Everything needed to rebuild the network, stored inside each checkpoint."""
     spec = VARIANTS[variant]
     names, groups = feature_groups(schema, spec["grouping"])
-    return {
+    if progress:
+        for offset, (_, group, *_) in enumerate(PROGRESS_FEATURES):
+            groups[names.index(group)].append(int(schema["input_dim"]) + offset)
+    config = {
         "architecture": ARCHITECTURE,
         "variant": variant,
         "input_dim": int(schema["input_dim"]),
@@ -374,6 +450,9 @@ def model_config(schema, settings, variant="A_full"):
         "focal_gamma": float(settings["focal_gamma"]),
         "class_balance_beta": float(settings["class_balance_beta"]),
     }
+    if progress:
+        config["progress"] = progress
+    return config
 
 
 def build_proposed_model(config):
@@ -383,6 +462,7 @@ def build_proposed_model(config):
         ffn_multiplier=config["ffn_multiplier"], dense_width=config["dense_width"],
         dropout=config["dropout"], attention_dropout=config["attention_dropout"],
         use_attention=config["use_attention"], use_dense_branch=config["use_dense_branch"],
+        progress=config.get("progress"),
     )
 
 

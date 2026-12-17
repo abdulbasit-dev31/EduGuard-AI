@@ -15,98 +15,136 @@
     ]
   },
   "example_prediction": {
+    "model": "sg_fusionnet",
+    "model_name": "SG-FusionNet",
+    "role": "proposed",
     "prediction": "Dropout",
-    "confidence": 0.9327,
+    "confidence": 0.7858,
     "probabilities": {
-      "Dropout": 0.9327,
-      "Enrolled": 0.0558,
-      "Graduate": 0.0114
+      "Dropout": 0.7858,
+      "Enrolled": 0.2055,
+      "Graduate": 0.0087
     },
-    "latency_ms": 6.872,
+    "uncertainty": {
+      "low_confidence": false,
+      "threshold": 0.6,
+      "margin": 0.5803,
+      "entropy": 0.5059,
+      "second_choice": "Enrolled",
+      "reason": null
+    },
+    "latency_ms": 10.688,
     "latency_breakdown_ms": {
-      "preprocessing": 4.988,
-      "model_forward": 1.884
+      "preprocessing": 8.998,
+      "model_forward": 1.69
     },
+    "input_fingerprint": "484df272e9a33b5b",
     "explanation": {
-      "method": "GradientSHAP (expected gradients) on P(class); one-hot columns summed per raw field",
+      "method": "Expected Gradients (SHAP) on P(class): 100 training rows x 16 path points; one-hot columns summed per raw field",
+      "background_rows": 100,
+      "path_steps": 16,
       "target_class": "Dropout",
-      "base_value": 0.3338,
-      "base_plus_contributions": 0.934,
-      "predicted_probability": 0.9327,
+      "base_value": 0.3121,
+      "base_plus_contributions": 0.7859,
+      "predicted_probability": 0.7858,
+      "completeness_residual": -0.0001,
       "top_features": [
         {
           "feature": "Curricular units 2nd sem (approved)",
           "value": 0.0,
-          "shap": 0.2643,
+          "value_label": "",
+          "shap": 0.4392,
           "effect": "raises P(Dropout)"
         },
         {
           "feature": "Mother's occupation",
           "value": 90.0,
-          "shap": 0.1344,
+          "value_label": "Other situation",
+          "shap": 0.126,
           "effect": "raises P(Dropout)"
         },
         {
           "feature": "Curricular units 1st sem (approved)",
           "value": 0.0,
-          "shap": 0.1338,
-          "effect": "raises P(Dropout)"
-        },
-        {
-          "feature": "Curricular units 2nd sem (grade)",
-          "value": 0.0,
-          "shap": 0.0856,
-          "effect": "raises P(Dropout)"
-        },
-        {
-          "feature": "Curricular units 1st sem (without evaluations)",
-          "value": 2.0,
-          "shap": 0.0818,
+          "value_label": "",
+          "shap": 0.1059,
           "effect": "raises P(Dropout)"
         },
         {
           "feature": "Unemployment rate",
           "value": 7.6,
-          "shap": -0.0653,
+          "value_label": "",
+          "shap": -0.0958,
           "effect": "lowers P(Dropout)"
         },
         {
-          "feature": "Father's occupation",
-          "value": 3.0,
-          "shap": 0.0371,
+          "feature": "Curricular units 2nd sem (grade)",
+          "value": 0.0,
+          "value_label": "",
+          "shap": 0.0948,
           "effect": "raises P(Dropout)"
-        },
-        {
-          "feature": "Application order",
-          "value": 1.0,
-          "shap": -0.0201,
-          "effect": "lowers P(Dropout)"
         },
         {
           "feature": "Curricular units 1st sem (grade)",
           "value": 0.0,
-          "shap": -0.0186,
+          "value_label": "",
+          "shap": -0.058,
           "effect": "lowers P(Dropout)"
         },
         {
           "feature": "Scholarship holder",
           "value": 1.0,
-          "shap": -0.0168,
+          "value_label": "Yes",
+          "shap": -0.0296,
           "effect": "lowers P(Dropout)"
+        },
+        {
+          "feature": "Application order",
+          "value": 1.0,
+          "value_label": "",
+          "shap": -0.026,
+          "effect": "lowers P(Dropout)"
+        },
+        {
+          "feature": "Father's qualification",
+          "value": 1.0,
+          "value_label": "Secondary education (12th year)",
+          "shap": -0.0253,
+          "effect": "lowers P(Dropout)"
+        },
+        {
+          "feature": "Father's occupation",
+          "value": 3.0,
+          "value_label": "Intermediate-level technicians and professions",
+          "shap": 0.0236,
+          "effect": "raises P(Dropout)"
         }
       ],
       "group_attention_rollout": {
-        "Macro-econ.": 0.1661,
-        "Sem-1": 0.1293,
-        "Financial": 0.1246,
-        "Family": 0.1233,
-        "Demographic": 0.1185,
-        "Enrollment": 0.1176,
-        "Sem-2": 0.1118,
-        "Prior edu.": 0.1089
+        "Sem-2": 0.2151,
+        "Enrollment": 0.1393,
+        "Financial": 0.1368,
+        "Prior edu.": 0.1153,
+        "Macro-econ.": 0.1058,
+        "Family": 0.1056,
+        "Demographic": 0.0944,
+        "Sem-1": 0.0879
       },
-      "attention_branch_gate_mean": 0.3729,
-      "explanation_ms": 153.4
-    }
+      "attention_branch_gate_mean": 0.2996,
+      "attention_tokens": [
+        "CLS",
+        "Sem-1",
+        "Sem-2",
+        "Prior edu.",
+        "Financial",
+        "Demographic",
+        "Enrollment",
+        "Family",
+        "Macro-econ."
+      ],
+      "explanation_ms": 334.5,
+      "cached": false
+    },
+    "warnings": []
   }
 }

@@ -267,7 +267,7 @@ function helpSheet() {
           h('li', h('b', 'Read the answer.'), ' Red: may drop out. Yellow: needs more time. Green: will likely graduate.'),
           h('li', h('b', 'Point at anything'), ' to see what it means. On a phone, tap the ? signs.')),
         h('p.help-note', 'The answer is a guess from past students. A person should always make the final decision.'),
-        h('p.help-note', 'The students in the photos and drawings have nothing to do with the data. Photos: COMSATS Abbottabad by Majidiqbalwiki (CC BY-SA 3.0); the others are in the public domain.'),
+        h('p.help-note', 'The students in the photos and drawings have nothing to do with the data. The photos are in the public domain.'),
         h('table.table.compact', h('tbody', (isExpert() ? [...keys, ...expertKeys] : keys).map(([k, d]) => h('tr', h('td', h('kbd', k)), h('td', d)))))],
     }));
   sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });

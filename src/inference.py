@@ -98,8 +98,8 @@ DEFAULT_INPUT = ROOT / "samples" / "unseen_student.json"
 PROPOSED_KEY = "sg_fusionnet"
 
 # Below 60% top-class probability a prediction is flagged for human review.
-# Chosen on the VALIDATION split: SG-FusionNet flags 22% of students there and is
-# right on 62% of them versus 83% of the rest (test split: 47% versus 83%).
+# Chosen on the VALIDATION split in Lab 4 and kept. The final SG-FusionNet flags 28% of the
+# students there and is right on 56% of them versus 86% of the rest (test split: 51% versus 86%).
 LOW_CONFIDENCE_THRESHOLD = 0.60
 
 # Path points per background row for the live SHAP explanation (src/explainability.py,
@@ -110,6 +110,7 @@ SHAP_STEPS = {PROPOSED_KEY: 16, "mlp": 32, "resmlp": 32, "cnn1d": 8, "tabnet": 3
 FORBIDDEN_MODULES = (
     "src.data_pipeline", "src.train_proposed", "src.ablation_study", "src.losses",
     "src.tune_proposed", "src.seed_robustness", "src.evaluate_lab4", "src.export_dashboard",
+    "src.self_distillation", "src.crossval_final",
     "src.build_input_profile", "src.baselines.train_baselines", "src.baselines.checkpoints",
     "src.baselines.evaluate_baselines",
 )
@@ -886,6 +887,7 @@ def _plain(value):
 
 # ================================================================ code map
 CODE_TARGETS = (
+    ("Model", "Study-progress step (ratios from the encoded row)", "src/proposed_model.py", "StudyProgress"),
     ("Model", "Semantic group tokenizer", "src/proposed_model.py", "GroupTokenizer"),
     ("Model", "Multi-head self-attention", "src/proposed_model.py", "MultiHeadSelfAttention"),
     ("Model", "Transformer block (pre-LayerNorm)", "src/proposed_model.py", "TransformerBlock"),
@@ -895,7 +897,10 @@ CODE_TARGETS = (
     ("Model", "Ablation switches (variants A-E)", "src/proposed_model.py", "VARIANTS"),
     ("Loss", "Class-balanced focal loss", "src/losses.py", "ClassBalancedFocalLoss"),
     ("Loss", "Class-balanced weights (Cui et al.)", "src/losses.py", "class_balanced_weights"),
-    ("Training", "Training loop + early stopping", "src/train_proposed.py", "train_model"),
+    ("Training", "Final training loop: averaged weights + early stopping", "src/self_distillation.py", "fit"),
+    ("Training", "Teacher networks (each judges students it never saw)", "src/self_distillation.py", "train_teacher"),
+    ("Training", "Final network learns from labels and teachers", "src/self_distillation.py", "train_student"),
+    ("Training", "Lab 4 training loop (ablation study)", "src/train_proposed.py", "train_model"),
     ("Preprocessing", "Preprocessor fitted on the train split", "src/data_pipeline.py", "prepare"),
     ("Preprocessing", "Same preprocessor applied at inference", "src/inference.py", "SharedArtifacts.encode"),
     ("Preprocessing", "Parity check: checkpoint vs served preprocessor", "src/inference.py",

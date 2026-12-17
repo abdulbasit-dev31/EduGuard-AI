@@ -128,6 +128,7 @@ const ROUTE_INDEX = new Map(ROUTES.map((r) => [r.key, r]));
 const FORBIDDEN = [
   'src.data_pipeline', 'src.train_proposed', 'src.ablation_study', 'src.losses',
   'src.tune_proposed', 'src.seed_robustness', 'src.evaluate_lab4', 'src.export_dashboard',
+  'src.self_distillation', 'src.crossval_final',
   'src.build_input_profile', 'src.baselines.train_baselines', 'src.baselines.checkpoints', 'src.baselines.evaluate_baselines',
 ];
 

@@ -1,16 +1,17 @@
-"""Module 4 training: fit EduGuard SG-FusionNet under the Lab 3 protocol.
+"""Lab 4 training: fit EduGuard SG-FusionNet under the Lab 3 protocol.
 
 Run from the project root:  python -m src.train_proposed
 
 The optimizer (AdamW, lr 1e-3, weight decay 1e-4), batch size 128, the
 ReduceLROnPlateau schedule, early stopping on validation Macro-F1 (patience
 25, at most 200 epochs) and seed 42 are the same as for the four baselines.
-Only the architecture and the loss differ. Outputs:
+Only the architecture and the loss differ. The web app serves the network of
+src/self_distillation.py, which adds the Lab Terminal training on top. Outputs:
 
-  saved_models/proposed/best_model.pt              best validation checkpoint
+  saved_models/proposed/lab4_model.pt              best validation checkpoint
   saved_models/preprocessors/shap_background.npy   reference rows for SHAP
-  saved_models/weights_manifest.json               new "proposed" entry
-  experiments/logs/proposed.csv                    per-epoch history
+  saved_models/weights_manifest.json               new "proposed_lab4" entry
+  experiments/logs/lab4_proposed.csv               per-epoch history
 """
 
 import io
@@ -34,6 +35,7 @@ from src.losses import build_objective, class_balanced_weights
 from src.proposed_model import build_proposed_model, count_parameters, model_config
 
 
+LAB4_MODEL = PATHS["proposed"] / "lab4_model.pt"          # the network as submitted for Lab 4
 BEST_MODEL = PATHS["proposed"] / "best_model.pt"
 BACKGROUND_FILE = ARTIFACTS / "shap_background.npy"
 PREPROCESSOR_FILES = ("preprocessor.pkl", "feature_schema.json", "class_map.json", "shap_background.npy")
@@ -195,15 +197,15 @@ def main():
     config = model_config(schema, settings, "A_full")
     print(f"Training {config['architecture']} (variant A_full, seed {seed})", flush=True)
     record = train_model(
-        config, splits, seed, BEST_MODEL,
-        log_path=PATHS["experiments"] / "logs" / "proposed.csv",
+        config, splits, seed, LAB4_MODEL,
+        log_path=PATHS["experiments"] / "logs" / "lab4_proposed.csv",
     )
     save_background(splits["train"][0], settings["shap_background_rows"], seed)
     counts = np.bincount(splits["train"][1], minlength=len(CLASS_NAMES))
     weights = class_balanced_weights(counts, config["class_balance_beta"])
     record.update({
         "path": record["filename"],
-        "filename": "best_model.pt",
+        "filename": LAB4_MODEL.name,
         "config": {key: value for key, value in config.items() if key != "groups"},
         "group_sizes": [len(group) for group in config["groups"]],
         "class_balanced_weights": dict(zip(CLASS_NAMES, weights.round(6).tolist())),
@@ -219,7 +221,7 @@ def main():
     })
     if record["preprocessors"]["preprocessor.pkl"] != sha256(PREPROCESSOR_FILE):
         raise RuntimeError("Unexpected preprocessor checksum.")
-    update_manifest("proposed", record)
+    update_manifest("proposed_lab4", record)
     print(f"Saved {record['path']} ({record['params']:,} parameters) and updated the manifest.")
     return record
 

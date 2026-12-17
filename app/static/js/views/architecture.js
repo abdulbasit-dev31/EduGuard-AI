@@ -178,7 +178,9 @@ function buildModel() {
   const schemaGroups = S.data.schema?.groups || [];
   const attGroups = bench?.attention?.groups || [];
   S.classes = Array.isArray(S.data.schema?.classes) && S.data.schema.classes.length ? S.data.schema.classes : CLASSES;
-  S.stages = shapes.map((row, index) => ({
+  // The study-progress step has no weights and no block of its own: it is shown as part of the input.
+  S.progress = shapes.find((row) => row.stage === 'Study progress') || null;
+  S.stages = shapes.filter((row) => row !== S.progress).map((row, index) => ({
     key: slug(row.stage),
     name: String(row.stage),
     operation: String(row.operation ?? ''),
@@ -216,6 +218,7 @@ function deriveDims() {
   const blocks = new Set(S.stages.map((st) => st.name.match(/^Block (\d+)/)?.[1]).filter(Boolean)).size;
   return {
     N: lastDim(byName('Input')?.shape),
+    W: lastDim(S.progress?.output_shape) ?? lastDim(byName('Input')?.shape),
     D,
     G: S.tokenizers.length,
     T: typeof clsDims[1] === 'number' ? clsDims[1] : (S.tokenizers.length ? S.tokenizers.length + 1 : null),
@@ -275,7 +278,7 @@ function plainLine(st) {
     return `Turns the ${nf ? `${nf} ` : ''}${st.groupName.toLowerCase()} fields into one token: a short list of numbers that sums up this part of the record.`;
   }
   switch (st.key) {
-    case 'input': return `One student's record${raw ? ` of ${raw} fields` : ''}, checked and turned into numbers exactly as during training.`;
+    case 'input': return `One student's record${raw ? ` of ${raw} fields` : ''}, checked and turned into numbers exactly as during training.${S.progress ? ' It also works out simple facts, such as how many of the units taken were passed.' : ''}`;
     case 'tokens': return `One token per group of related fields${G ? `, ${G} in all` : ''}. The network treats them as a set, so their order does not matter.`;
     case 'cls': return 'An extra token, the same for every student. It holds no student data and collects a summary of all groups during attention.';
     case 'block-1-mhsa': return 'Every token looks at every other token and takes in what is relevant. This is where the groups share information.';
@@ -289,14 +292,14 @@ function plainLine(st) {
     case 'fused': return 'Mixes the two summaries in the proportions the gate chose.';
     case 'head': return 'Turns the mixed summary into one score per outcome.';
     case 'output': return 'Turns the scores into chances that add up to 100%. The highest chance is the prediction.';
-    case 'loss': return 'Used only while training: it gives more weight to the rarer outcomes and to the students the model finds hard.';
+    case 'loss': return 'Used only while training: it gives more weight to the rarer outcomes and to hard students. The model also learns from 15 teacher networks.';
     default: return st.operation;
   }
 }
 
 // Code-map symbols that implement each stage (identifiers only; the lines come from GET /audit).
 const CODE_FOR = {
-  input: ['SharedArtifacts.encode', 'prepare', '_NetworkPredictor._setup'],
+  input: ['SharedArtifacts.encode', 'prepare', 'StudyProgress', '_NetworkPredictor._setup'],
   tokenizer: ['GroupTokenizer', 'SGFusionNet.forward'],
   tokens: ['GroupTokenizer', 'SGFusionNet.forward'],
   cls: ['SGFusionNet.forward'],
@@ -309,7 +312,7 @@ const CODE_FOR = {
   fused: ['GatedFusion', 'SGFusionNet.forward'],
   head: ['SGFusionNet.forward'],
   output: ['SGFusionNet.forward'],
-  loss: ['ClassBalancedFocalLoss', 'class_balanced_weights', 'train_model'],
+  loss: ['ClassBalancedFocalLoss', 'class_balanced_weights', 'fit', 'train_teacher', 'train_student'],
 };
 const codeKey = (key) => (key.startsWith('tokenizer-') ? 'tokenizer' : key.startsWith('dense-') ? 'dense' : key);
 
@@ -325,6 +328,9 @@ const SYMBOL_STAGES = {
   ClassBalancedFocalLoss: (k) => k === 'loss',
   class_balanced_weights: (k) => k === 'loss',
   'SharedArtifacts.encode': (k) => k === 'input',
+  StudyProgress: (k) => k === 'input',
+  train_teacher: (k) => k === 'loss',
+  train_student: (k) => k === 'loss',
 };
 const stagesForSymbol = (sym) => (SYMBOL_STAGES[sym] ? S.order.filter(SYMBOL_STAGES[sym]) : []);
 
@@ -352,7 +358,7 @@ function noiseVerdict(row) {
 // Parameter recount from the dimensions parsed out of the shape table. Shown only when it
 // reproduces the hooked count exactly.
 function paramCheck(st) {
-  const { D, N, F, H, R, C } = S.dims;
+  const { D, W: N, F, H, R, C } = S.dims;
   const ok = (text, value) => ({ text, value, ok: value === st.params });
   if (st.tokenIndex != null && st.io && D) return ok(`${st.io[0]}×${D} + ${D}`, st.io[0] * D + D);
   if (!D) return null;
@@ -375,7 +381,7 @@ function paramCheck(st) {
 
 // The technical explanation shown in the Detailed inspector.
 function explain(st) {
-  const { N, D, G, T: tokens, heads, hd, F, H, R, C, blocks, raw } = S.dims;
+  const { N, W, D, G, T: tokens, heads, hd, F, H, R, C, blocks, raw } = S.dims;
   const v = (x) => (x == null ? '?' : String(x));
   const lowConf = S.data.models?.low_confidence_threshold ?? S.data.schema?.low_confidence_threshold;
   if (st.tokenIndex != null) {
@@ -384,7 +390,7 @@ function explain(st) {
   }
   switch (st.key) {
     case 'input':
-      return `One student arrives as ${v(raw)} raw fields. After validation, the preprocessor fitted on the training split one-hot encodes the categorical codes (rare codes merged) and standardises every other field, giving ${v(N)} columns. Both branches read this vector: each tokenizer takes its group's slice, the dense branch takes all of it.`;
+      return `One student arrives as ${v(raw)} raw fields. After validation, the preprocessor fitted on the training split one-hot encodes the categorical codes (rare codes merged) and standardises every other field, giving ${v(N)} columns.${W > N ? ` The network then adds ${W - N} study-progress values, such as units passed divided by units taken, so ${W} numbers go on. They are fixed arithmetic with no weights.` : ''} Both branches read this vector: each tokenizer takes its group's slice, the dense branch takes all of it.`;
     case 'tokens':
       return `The ${v(G)} group tokens are stacked into a sequence of ${v(G)} vectors of width ${v(D)}. No positional encoding is added, so the order of the groups carries no information: attention treats the tokens as a set.`;
     case 'cls':
@@ -398,7 +404,7 @@ function explain(st) {
     case 'readout':
       return `A final LayerNorm over all ${v(tokens)} tokens, then only the CLS token is kept: a ${v(D)}-d summary a of the groups. The group tokens are dropped here. Attention rollout through both blocks measures how much each group fed this token.`;
     case 'dense-stem':
-      return `The dense branch ignores the groups and reads all ${v(N)} encoded columns at once. This Linear layer maps them to ${v(H)} units.`;
+      return `The dense branch ignores the groups and reads all ${v(W)} columns at once. This Linear layer maps them to ${v(H)} units.`;
     case 'dense-residual':
       return `One pre-LayerNorm residual block: LayerNorm, widen ${v(H)}→${v(R)} with GELU, project back to ${v(H)}, then add the block's input back. The skip keeps the stem's features available even where the block learns little.`;
     case 'dense-projection':
@@ -412,7 +418,7 @@ function explain(st) {
     case 'output':
       return `Softmax turns the ${v(C)} logits into probabilities that sum to 1; the largest is the prediction.${lowConf != null ? ` Below ${fmt.pct(lowConf, 0)} the API flags the prediction as low confidence.` : ''} The network itself returns logits: the predictor in src/inference.py applies the softmax, and the training loss works on the logits.`;
     case 'loss':
-      return 'Used only during training; the server never runs it. Each class is weighted by (1 − β)/(1 − βⁿ) for its n training students (Cui et al.), rescaled to sum to the number of classes, and students the network already classifies well are down-weighted by (1 − p)^γ (focal loss, Lin et al.).';
+      return 'Used only during training; the server never runs it. Each class is weighted by (1 − β)/(1 − βⁿ) for its n training students (Cui et al.), rescaled to sum to the number of classes, and students the network already classifies well are down-weighted by (1 − p)^γ (focal loss, Lin et al.). This is half of the final training signal. The other half is self-distillation: the network also learns from the average opinion of 15 earlier SG-FusionNets, each asked only about students it was not trained on.';
     default:
       return st.operation;
   }
@@ -764,7 +770,7 @@ function buildDiagram() {
   // input
   const input = st('Input');
   const inKids = [s('rect', { class: 'box', x: 6, y: 46, width: 92, height: 356, rx: 5 })];
-  if (detail) inKids.push(TM(52, 61, compactShape(input.shape) || '—', 't-mono t-strong'), TM(52, 76, 'encoded', 't-dim'));
+  if (detail) inKids.push(TM(52, 61, compactShape(input.shape) || '—', 't-mono t-strong'), TM(52, 76, d.W > d.N ? `+ ${d.W - d.N} ratios` : 'encoded', 't-dim'));
   else inKids.push(TM(52, 62, 'Student', 't-title'), TM(52, 79, 'record', 't-title'));
   tks.forEach((t, i) => {
     inKids.push(s('g', { 'data-tip': `grp:${i}` },
@@ -955,11 +961,11 @@ function buildDiagram() {
   const stem = st('Dense stem');
   const res = st('Dense residual');
   const proj = st('Dense projection');
-  edge(`M52 402V${DY}H258`, ['input'], ['dense-stem'], { label: compactShape(input.shape), lx: 150, ly: DY - 7, arrows: [[258, DY, 'r']], cls: 'dense', note: 'The whole encoded row, ungrouped.' });
+  edge(`M52 402V${DY}H258`, ['input'], ['dense-stem'], { label: compactShape(S.progress?.output_shape || input.shape), lx: 150, ly: DY - 7, arrows: [[258, DY, 'r']], cls: 'dense', note: 'The whole encoded row, ungrouped.' });
   node('dense-stem', 'dense', detail ? [
     s('rect', { class: 'box', x: 258, y: 444, width: 82, height: 60, rx: 4 }),
     TM(299, 462, 'Stem', 't-title'),
-    TM(299, 478, d.N && d.H ? `${d.N}→${d.H}` : '', 't-mono'),
+    TM(299, 478, d.W && d.H ? `${d.W}→${d.H}` : '', 't-mono'),
     TM(299, 495, P(stem.params), 't-mono t-dim'),
   ] : [
     s('rect', { class: 'box', x: 258, y: 444, width: 82, height: 60, rx: 4 }),
@@ -1697,7 +1703,7 @@ function renderDiagram() {
     el.strip,
     h('div.ar-svg-wrap', el.svg),
     h('div.ar-fig-cap.tech', caption(1,
-      ` SG-FusionNet as served. ${d.G} semantic-group tokens and a CLS token pass through ${d.blocks} pre-LayerNorm Transformer blocks; a residual dense branch reads all ${d.N} encoded columns; a sigmoid gate mixes the two ${d.D}-d summaries channel by channel. Edge labels are output shapes and grey figures trainable parameters (${sumNote}). With the trace on, token shading is attention-rollout share, the small maps are the attention weights, the gate bar and strip are the fusion gate (navy = attention share), and the ticks beside the bar are test-set means by actual class.`,
+      ` SG-FusionNet as served. ${d.G} semantic-group tokens and a CLS token pass through ${d.blocks} pre-LayerNorm Transformer blocks; a residual dense branch reads all ${d.W} columns${d.W > d.N ? ` (${d.N} encoded, ${d.W - d.N} study-progress values)` : ''}; a sigmoid gate mixes the two ${d.D}-d summaries channel by channel. Edge labels are output shapes and grey figures trainable parameters (${sumNote}). With the trace on, token shading is attention-rollout share, the small maps are the attention weights, the gate bar and strip are the fusion gate (navy = attention share), and the ticks beside the bar are test-set means by actual class.`,
       'benchmarks.architecture_shapes (experiments/lab4_architecture_shapes.csv, forward hooks on best_model.pt) · GET /audit · POST /predict when tracing')),
     el.inspector);
   select(S.selected, { sync: false });
@@ -1866,11 +1872,12 @@ function budgetTakeaway(parts) {
   }
   const variantC = variantFor('dense-stem');
   const row = variantC ? multiseed(variantC) : null;
-  const single = variantC ? (S.data.benchmarks?.ablation?.seed42 || []).find((r) => r.variant === variantC) : null;
+  const ablated = S.data.benchmarks?.ablation?.seed42 || [];
+  const single = variantC ? ablated.find((r) => r.variant === variantC) : null;
   if (row && single?.params) {
     const verdict = noiseVerdict(row);
-    const extra = total - single.params;
-    lines.push(`Without the dense branch and gate (variant C) the network has ${fmt.int(single.params)} parameters. Over ${row.seeds} seeds its macro-F1 moved by ${fmt.signed(row.delta_macro_f1_mean, 4)} ± ${fmt.num(row.delta_macro_f1_std, 4)}: ${verdict.within ? `within seed-to-seed noise, so the extra ${fmt.int(extra)} weights show no measurable gain on this test set` : verdict.text.toLowerCase()}.`);
+    const extra = ablated[0].params - single.params;
+    lines.push(`In the ablation study (Lab 4 training), the network without the dense branch and gate (variant C) has ${fmt.int(single.params)} parameters. Over ${row.seeds} seeds its macro-F1 moved by ${fmt.signed(row.delta_macro_f1_mean, 4)} ± ${fmt.num(row.delta_macro_f1_std, 4)}: ${verdict.within ? `within seed-to-seed noise, so the extra ${fmt.int(extra)} weights show no measurable gain on this test set` : verdict.text.toLowerCase()}.`);
   }
   return h('div.ar-takeaway', h('div.micro', 'Reading the figure'), lines.map((t) => h('p', t)));
 }

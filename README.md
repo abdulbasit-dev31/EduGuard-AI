@@ -29,7 +29,7 @@ The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A)
 | **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file; the Easy version has a ready demo class of 20 invented students. |
 | **F2** Baseline vs proposed on the same input | **01 Predict** runs two models on the same validated record; **02 Compare models** runs all five. Both show that the server encoded the record once (same fingerprint for every model). |
 | **F3** Class, probability bars, latency, low-confidence warning, SHAP | Every result card. The warning appears below 0.60 confidence, a threshold chosen on the validation split. SHAP bars sit next to every prediction. |
-| **F4** Benchmarks | **04 Benchmarks**: the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, the validation-only tuning grid and the error analysis. |
+| **F4** Benchmarks | **04 Benchmarks**: the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, what the final training adds, the validation-only tuning grid and the error analysis. |
 | **F5** Graceful validation | Wrong file types, empty files, missing or duplicate columns, corrupted bytes and impossible values all come back as a clear message in the page. **07 Stress test** runs 24 such cases in one click. |
 
 Two more screens support the viva: **06 Architecture & audit** (interactive tensor diagram of SG-FusionNet that can trace a real student, plus the code and weight audit with file and line numbers) and **08 System & API** (live health, start-up timeline, request log, latency probe, API reference with ready-to-run curl and PowerShell calls).
@@ -49,7 +49,7 @@ python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-full.txt
 python app/run.py                 # opens http://127.0.0.1:8000
-python -m pytest                  # 108 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
+python -m pytest                  # 116 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
 ```
 
 `requirements-full.txt` is everything (PyTorch, training, reports, tests). `requirements.txt` is only what the web app needs; it is the file Vercel installs (see *Live deployment* below).
@@ -64,11 +64,11 @@ Keyboard: `0` opens the start page, `1` to `8` switch screens, `D` switches Easy
 
 ![System architecture](docs/figures/system_architecture.svg)
 
-- **`app/main.py`** builds one `ModelRegistry` in FastAPI's `lifespan()` hook. `/health` reports `load_count = 1` for the life of the process, the SHA-256 check of every weight file, and `forbidden_modules_imported = []`, which proves that no training module (`train_proposed`, `ablation_study`, `losses`, `data_pipeline`, ...) was imported.
+- **`app/main.py`** builds one `ModelRegistry` in FastAPI's `lifespan()` hook. `/health` reports `load_count = 1` for the life of the process, the SHA-256 check of every weight file, and `forbidden_modules_imported = []`, which proves that no training module (`self_distillation`, `train_proposed`, `ablation_study`, `losses`, `data_pipeline`, ...) was imported.
 - **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
 - **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
-- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the five photos are stored in the app, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
+- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the four photos are stored in the app, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
 
 ### Live deployment (Vercel)
 
@@ -76,7 +76,7 @@ The web app is deployed on Vercel as one Python function (`app/main.py`), built 
 
 **Why there is a second engine.** A Vercel function may be at most 500 MB, and PyTorch alone installs to about 5.4 GB on Linux (the first build stopped with `LAMBDA_SIZE_EXCEEDED`). Inference does not need PyTorch: the five networks are small (36k to 216k parameters), so `src/numpy_runtime.py` runs their forward pass, the Expected Gradients SHAP (with a small reverse-mode gradient tape) and the attention rollout in NumPy. It reads the **same** files: `.pt` checkpoints through a reader that only accepts tensors and plain values, and `preprocessor.pkl` without scikit-learn, after the same SHA-256 checks against `weights_manifest.json`.
 
-**Same answers.** On all 664 test-split students the two engines give the same predicted class for all five models (so the same accuracy), probabilities within 6e-6 and SHAP values within 3e-7 (SG-FusionNet, MLP, Residual MLP) or 1e-4 (1D-CNN and TabNet, whose max-pooling and sparsemax have kinks). Preprocessing is byte-identical and all 30 checkpoints are read value-for-value. `tests/test_numpy_runtime.py` re-checks this on every test run. Every number in the reports was produced with PyTorch.
+**Same answers.** On all 664 test-split students the two engines give the same predicted class for all five models (so the same accuracy), probabilities within 6e-6 and SHAP values within 3e-7 (SG-FusionNet, MLP, Residual MLP) or 1e-4 (1D-CNN and TabNet, whose max-pooling and sparsemax have kinks). Preprocessing is byte-identical and all 36 checkpoints are read value-for-value. `tests/test_numpy_runtime.py` re-checks this on every test run. Every number in the reports was produced with PyTorch.
 
 | File | Purpose |
 | --- | --- |
@@ -86,17 +86,41 @@ The web app is deployed on Vercel as one Python function (`app/main.py`), built 
 
 The engine is picked when the server starts: PyTorch if PyTorch and scikit-learn are installed, otherwise NumPy; `EDUGUARD_BACKEND=numpy` or `torch` forces one. To try the deployed setup locally: `set EDUGUARD_BACKEND=numpy` (PowerShell: `$env:EDUGUARD_BACKEND="numpy"`), then `python app/run.py`. Screen 08 (Expert) shows which engine answered. Differences on Vercel: the first request after an idle period starts the function (a few seconds; the models load in about 0.6 s), and an uploaded CSV may be at most 4.5 MB.
 
-### The proposed model: SG-FusionNet (52,099 parameters)
+### The proposed model: SG-FusionNet (53,059 parameters)
 
 ![SG-FusionNet tensor diagram](experiments/figures/lab4_architecture.png)
 
+0. **Study progress.** Ten values a tutor would look at are worked out from the encoded row, such as units passed ÷ units taken. They have no trained weights, and the model gets the same 129 columns as every baseline.
 1. **Semantic group tokens.** The 36 raw fields form 8 domain groups (semester 1, semester 2, prior education, finance, demographics, enrolment, family, macro-economy). Each group's encoded columns pass through their own linear layer to a 32-d token.
 2. **Group attention.** A learnable CLS token plus 2 pre-LayerNorm Transformer blocks with 4 heads let the groups interact: `[B, 9, 32]`.
-3. **Global view.** A residual dense branch reads all 129 columns: 129 → 64 → 64 (residual) → 32.
+3. **Global view.** A residual dense branch reads all 129 + 10 columns: 139 → 64 → 64 (residual) → 32.
 4. **Gated fusion.** A sigmoid gate mixes the two views per feature: `h = g ⊙ h_attention + (1 − g) ⊙ h_dense`, then a small head gives 3 logits.
 5. **Loss.** Class-balanced focal loss (β = 0.999, γ = 1) to lift the minority Enrolled class.
 
-Hyper-parameters were picked on the validation split only (`experiments/lab4_validation_tuning.csv`, 16 configurations). The test split was used once, for the final numbers below.
+Hyper-parameters were picked on the validation split only (`experiments/lab4_validation_tuning.csv`, 16 configurations).
+
+### Final training: a group teaches one network
+
+For the Lab Terminal, SG-FusionNet was trained further (`src/self_distillation.py`). Architecture, data split and optimizer stay the same; three things are new:
+
+1. **Study-progress inputs** (step 0 above).
+2. **Averaged weights.** The saved network is a running average of the weights during training, so it depends less on the last few batches.
+3. **Self-distillation.** 15 SG-FusionNets are trained first. Each one leaves out a part of the training students and then gives its opinion about exactly those students. The final network learns half from the true labels and half from the average opinion. The 15 teachers are then thrown away; the app still runs one small network.
+
+The recipe was chosen by five-fold cross-validation on the 3,760 training and validation students, never on the test split (`src/crossval_final.py`, `experiments/final_cross_validation.csv`; 4 seeds × 5 folds):
+
+| Model and training | Macro-F1 | Accuracy | Enrolled recall |
+| --- | ---: | ---: | ---: |
+| MLP | 0.703 ± 0.008 | 0.767 ± 0.004 | 0.443 |
+| Residual MLP | 0.702 ± 0.002 | 0.768 ± 0.002 | 0.430 |
+| 1D-CNN | 0.679 ± 0.008 | 0.735 ± 0.008 | 0.481 |
+| SG-FusionNet, Lab 4 training | 0.711 ± 0.004 | 0.763 ± 0.004 | 0.521 |
+| **SG-FusionNet, final** | **0.719 ± 0.004** | 0.771 ± 0.001 | **0.524** |
+| MLP, same extra training (control) | 0.710 ± 0.003 | **0.776 ± 0.001** | 0.435 |
+| *Not deep learning:* gradient boosting | 0.720 | 0.786 | 0.437 |
+| *Not deep learning:* gradient boosting, balanced classes | 0.723 | 0.771 | 0.564 |
+
+The final SG-FusionNet beats the three neural baselines on both measures. The control row: with the same extra training an MLP gets slightly more students right overall, but it finds far fewer Enrolled students, so its Macro-F1 stays lower. The last two rows are a reference point outside this course's topic: gradient boosted trees (scikit-learn, `experiments/final_classical_reference.csv`) reach a Macro-F1 about as high and more right answers. On a table of 4,424 students, classical methods remain very hard to beat. The variants were compared on these same students, so the cross-validation numbers of the chosen recipe are slightly optimistic; the test split below is the independent check.
 
 ## Results
 
@@ -104,21 +128,35 @@ All numbers come from the same locked 664-student test split (stratified 70/15/1
 
 | Model | Params | Accuracy | Macro-P | Macro-R | Macro-F1 | ROC-AUC | PR-AUC | Enrolled recall | CPU ms / student |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| MLP | 75,523 | 0.758 | 0.701 | 0.693 | 0.697 | 0.875 | 0.735 | 0.479 | 0.14 |
-| Residual MLP | 215,811 | **0.768** | **0.706** | 0.697 | 0.701 | 0.872 | 0.750 | 0.429 | 0.28 |
-| 1D-CNN | 48,131 | 0.717 | 0.663 | 0.670 | 0.665 | 0.856 | 0.713 | 0.479 | 0.48 |
-| TabNet | 36,008 | 0.730 | 0.665 | 0.620 | 0.623 | 0.832 | 0.680 | 0.218 | 1.61 |
-| **SG-FusionNet (ours)** | 52,099 | 0.756 | **0.706** | **0.707** | **0.705** | **0.885** | **0.769** | **0.546** | 1.07 |
+| MLP | 75,523 | 0.758 | 0.701 | 0.693 | 0.697 | 0.875 | 0.735 | 0.479 | 0.21 |
+| Residual MLP | 215,811 | **0.768** | 0.706 | 0.697 | 0.701 | 0.872 | 0.750 | 0.429 | 0.45 |
+| 1D-CNN | 48,131 | 0.717 | 0.663 | 0.670 | 0.665 | 0.856 | 0.713 | 0.479 | 0.58 |
+| TabNet | 36,008 | 0.730 | 0.665 | 0.620 | 0.623 | 0.832 | 0.680 | 0.218 | 2.06 |
+| **SG-FusionNet (ours)** | 53,059 | 0.764 | **0.715** | **0.716** | **0.713** | **0.895** | **0.783** | **0.555** | 1.46 |
+
+Averages of five training runs (seeds 42 to 46) on the same test students, which depend less on luck:
+
+| Model | Macro-F1 | Accuracy | ROC-AUC | Enrolled recall |
+| --- | ---: | ---: | ---: | ---: |
+| MLP | 0.707 ± 0.012 | 0.765 | 0.884 | 0.499 |
+| Residual MLP | 0.696 ± 0.016 | 0.761 | 0.882 | 0.442 |
+| 1D-CNN | 0.681 ± 0.005 | 0.740 | 0.876 | 0.482 |
+| TabNet | 0.642 ± 0.012 | 0.737 | 0.845 | 0.281 |
+| SG-FusionNet, Lab 4 training | 0.719 ± 0.013 | 0.766 | 0.888 | 0.575 |
+| **SG-FusionNet (ours)** | **0.723 ± 0.007** | **0.767** | **0.895** | **0.595** |
 
 What the table does and does not show:
 
-- The single-seed gain over the best baseline is small. A paired bootstrap (2,000 resamples) gives P(ours better) = 0.59 against the Residual MLP and 0.71 against the MLP, so those two differences are within noise. Against the 1D-CNN (0.98) and TabNet (1.00) the gain is clear.
-- Retrained with 5 seeds (42 to 46), SG-FusionNet has the best mean Macro-F1 (0.719 ± 0.013, against 0.707 ± 0.012 for the MLP and 0.696 ± 0.016 for the Residual MLP) and the best mean Enrolled recall (0.575). Full table: `experiments/lab4_seed_robustness.csv`.
-- Its probabilities are better calibrated than most baselines (expected calibration error 0.066; MLP 0.129, Residual MLP 0.077; TabNet is lower at 0.024 but less accurate).
-- The 0.60 low-confidence threshold was chosen on validation. On the test split it flags 20.8 % of students; accuracy is 47.1 % on the flagged ones and 83.1 % on the rest, so the flag means "check this one by hand".
-- Its cost: about 1 ms per student on one CPU thread, roughly 8 times the MLP, which is still negligible next to a web request.
+- **No model is right about everyone.** No neural network we tried got past 78 % accuracy on this data, and gradient boosting stops at 79 %. Some students with a perfect first year still leave, for reasons that none of the 36 fields records (see the five audited errors). A score near 100 % here would mean a mistake in the evaluation.
+- In the single stored run the Residual MLP gets 3 more of the 664 students right (0.768 against 0.764). Over five runs SG-FusionNet is first of the five networks on every measure in the table, but the accuracy lead over the MLP is small (0.2 points).
+- The single-seed Macro-F1 gain is still within noise for the two strongest baselines: a paired bootstrap (2,000 resamples) gives P(ours better) = 0.78 against the Residual MLP and 0.86 against the MLP. Against the 1D-CNN (0.99) and TabNet (1.00) it is clear. Full seed table: `experiments/lab4_seed_robustness.csv`.
+- When it is sure, it can be trusted more. The 0.60 low-confidence threshold was chosen on validation. On the test split 28.2 % of students are flagged; accuracy is 86.4 % on the others (83.1 % with the Lab 4 training) and 50.8 % on the flagged ones, so the flag means "check this one by hand".
+- Its probabilities are better calibrated than most baselines (expected calibration error 0.070; MLP 0.129, Residual MLP 0.077; TabNet is lower at 0.024 but less accurate).
+- Its cost: about 1.5 ms per student on one CPU thread, roughly 7 times the MLP, which is still negligible next to a web request.
 
 ### Ablation (5 seeds per variant, change against the full model A)
+
+This is the Lab 4 study: every variant, including A (Macro-F1 0.719), uses the Lab 4 training. What the final training adds is measured separately, in the cross-validation table above.
 
 | Variant | What is removed | Macro-F1 | Seeds below A | Clearest effect |
 | --- | --- | ---: | ---: | --- |
@@ -191,8 +229,8 @@ The screenshots show the default *Easy* view at 1440 × 720; press `D` in the ap
 | --- | --- |
 | `configs/` | `config.yaml` (split, training protocol, SG-FusionNet settings), `uci697_codebook.json` (labels for every coded value) |
 | `src/` | data pipeline, baselines, SG-FusionNet, loss, training, tuning, ablation, evaluation, explainability, **inference**, input validation, `numpy_runtime.py` (PyTorch-free engine for the deployment) |
-| `saved_models/` | `proposed/best_model.pt`, `baselines/*.pt`, 25 ablation checkpoints, `preprocessors/`, `weights_manifest.json` (bytes, SHA-256, provenance) |
-| `experiments/` | every result table (`lab3_*`, `lab4_*`), figures, logs, `dashboard/benchmarks.json` |
+| `saved_models/` | `proposed/best_model.pt` (served), `proposed/lab4_model.pt` (the network as submitted for Lab 4), `baselines/*.pt`, 25 ablation checkpoints, the final model with five seeds (`ablations/F_distilled_*`), `preprocessors/`, `weights_manifest.json` (bytes, SHA-256, provenance) |
+| `experiments/` | every result table (`lab3_*`, `lab4_*`, `final_*`), figures, logs, `dashboard/benchmarks.json` |
 | `app/` | `main.py` (FastAPI), `run.py` (launcher), `static/` (HTML, CSS, JavaScript, SVG) |
 | `samples/` | `unseen_student.json`, `unseen_students.csv`, `demo_students.json`, `class_demo_students.csv` (20 invented students), `stress_tests/` |
 | `tests/` | `test_api.py`, `test_inference.py`, `test_numpy_runtime.py` (NumPy engine against PyTorch) |
@@ -204,9 +242,11 @@ The screenshots show the default *Easy* view at 1440 × 720; press `D` in the ap
 ```bash
 python -m src.baselines.verify_weights   # Lab 3: reload the four baselines, reproduce their test scores
 python -m src.tune_proposed              # validation-only sweep
-python -m src.train_proposed             # SG-FusionNet -> saved_models/proposed/best_model.pt
+python -m src.train_proposed             # SG-FusionNet, Lab 4 training -> saved_models/proposed/lab4_model.pt
 python -m src.ablation_study             # 5 variants x 5 seeds (--from-saved re-scores the saved weights)
-python -m src.seed_robustness            # 5-seed retraining of all models
+python -m src.crossval_final             # cross-validation of the final training (no test students)
+python -m src.self_distillation          # final training -> saved_models/proposed/best_model.pt, seeds 42-46
+python -m src.seed_robustness            # 5-seed comparison of all models (--reuse-baselines keeps the stored ones)
 python -m src.evaluate_lab4              # unified comparison, curves, SHAP, failure audit
 python -m src.build_input_profile        # training ranges used for input warnings
 python -m src.export_dashboard           # experiments/dashboard/benchmarks.json and the demo students
@@ -219,7 +259,7 @@ python src/inference.py --model all      # command-line inference, no web server
 ## Limitations
 
 - One public dataset from one Portuguese institution (UCI 697). The model has not been validated on students from another university, and the macro-economic fields only take a handful of values.
-- Enrolled is the hard class: recall 0.55 on test. One in five predictions is flagged as low confidence; those need a human look.
+- Enrolled is the hard class: recall 0.55 on test. More than one in four predictions is flagged as low confidence; those need a human look.
 - SHAP values explain the model, not the student. They show what the network relies on, which is not the same as what causes dropout.
 - The app is a single-process demo server without authentication. It is not meant to hold real student records. The public Vercel copy keeps no data: requests are answered and forgotten.
 
@@ -227,6 +267,6 @@ python src/inference.py --model all      # command-line inference, no web server
 
 Data: UCI *Predict Students' Dropout and Academic Success* ([doi:10.24432/C5MC89](https://doi.org/10.24432/C5MC89), CC BY 4.0); attribution in `data/README.md`.
 
-Photos: the COMSATS Abbottabad building on the start page is by Majidiqbalwiki (Wikimedia Commons, CC BY-SA 3.0, cropped); the other four are CC0. Sources are listed in `app/static/img/photos/CREDITS.md`. No photo shows a recognisable face, and the student faces are drawn.
+Photos: all four are CC0 (public domain). The COMSATS Attock building on the start page is a drawing. Sources are listed in `app/static/img/photos/CREDITS.md`. No photo shows a recognisable face, and the student faces are drawn.
 
 Release: tag **`v3.0-terminal`** (see `docs/RELEASE_v3.0-terminal.md`). Each team member commits their own part so that the Git history shows individual authorship.

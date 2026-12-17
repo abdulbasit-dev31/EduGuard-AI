@@ -131,7 +131,7 @@
   </g>
   <text x="1030" y="374" class="sans muted" font-size="11.5">bytes, SHA-256, parameters</text>
   <text x="1030" y="391" class="sans muted" font-size="11.5">and training provenance</text>
-  <text x="1030" y="424" class="sans muted" font-size="11.5">+ 25 ablation checkpoints</text>
+  <text x="1030" y="424" class="sans muted" font-size="11.5">+ 30 ablation checkpoints</text>
   <text x="1030" y="441" class="sans muted" font-size="11.5">in ablations/ (not served)</text>
 
   <!-- offline band -->
@@ -142,7 +142,7 @@
   <text x="1192" y="549" class="sans" font-size="12.5" text-anchor="end" style="fill:#b4432d">never imported by the web server</text>
   <rect x="44" y="562" width="1152" height="74" fill="#f5f2eb" opacity="0.9"/>
   <g class="mono" font-size="12">
-    <text x="52" y="582">data/raw/data.csv → data_pipeline.py → train_proposed.py · ablation_study.py · baselines/train_baselines.py → saved_models/</text>
+    <text x="52" y="582">data/raw/data.csv → data_pipeline.py → train_proposed.py · self_distillation.py · ablation_study.py · baselines/train_baselines.py → saved_models/</text>
     <text x="52" y="604">evaluate_lab4.py · seed_robustness.py → experiments/*.csv → export_dashboard.py → experiments/dashboard/benchmarks.json</text>
   </g>
   <text x="52" y="627" class="sans" font-size="12.5">At start-up the server checks sys.modules for these training modules and reports the result on /health and /audit:</text>

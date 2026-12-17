@@ -326,8 +326,8 @@ def generate():
           f"{int(ms.loc['E_no_semantic_groups', 'seeds_below_A_val_macro_f1'])}/5 seeds); its main value is "
           "interpretable group attention (Section 5). On the single seed-42 run every variant scores slightly "
           "higher on test than (A); the multi-seed repeat shows these single-run gaps are noise, which is why the "
-          "conclusions above use the 5-seed means. Variant A seed 42 reproduces best_model.pt bit-for-bit "
-          f"({'confirmed' if manifest['ablations']['full_model_reproduces_best_model'] else 'NOT confirmed'})."),
+          "conclusions above use the 5-seed means. Variant A seed 42 reproduces lab4_model.pt bit-for-bit "
+          f"({'confirmed' if manifest['ablations']['full_model_reproduces_lab4_model'] else 'NOT confirmed'})."),
     ]
 
     # 5. XAI
@@ -428,4 +428,9 @@ def generate():
 
 
 if __name__ == "__main__":
+    if "self_distillation" in read_json(PATHS["manifest"])["proposed"]:
+        raise SystemExit(
+            "Lab4_Experiment_Ablation_Report.pdf is kept as it was submitted: it describes the Lab 4 network "
+            "(saved_models/proposed/lab4_model.pt). The experiment files now hold the final network, which is "
+            "described in Final_Project_Report.pdf. To rebuild the Lab 4 report, check out the tag v3.0-terminal.")
     generate()
