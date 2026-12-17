@@ -1,9 +1,10 @@
-// app.js: the application shell. Builds the side menu, routes between the start page and the
-// eight screens (#/home, #/predict, #/compare, ...), keeps every screen mounted once (state
-// survives switching), polls /health, and owns the global keyboard shortcuts.
+// app.js: the application shell. Builds the side menu, routes between the screens (#/home,
+// #/predict, #/data, ...), keeps every screen mounted once (state survives switching), polls
+// /health, and owns the global keyboard shortcuts.
 //
-// Every screen but the start page exists in two versions, chosen with the switch in the menu
-// (or key D):
+// The eight screens of VIEWS exist in two versions, chosen with the switch in the menu (or
+// key D). The start page and the four pages of ABOUT are the same file in both; their tables
+// for experts are marked .tech and only show in the expert view.
 //   Easy    app/static/js/easy/<id>.js    plain words and big results; the default
 //   Expert  app/static/js/views/<id>.js   every metric, table, code reference and raw request
 //
@@ -22,20 +23,27 @@ import { api } from './api.js';
 import { store } from './store.js';
 
 // label is the plain name in the menu; expert is the technical name of the same screen.
-// The order is the order of the keys 1 to 8; more: listed under "Learn more".
+// The order is the order of the keys 1 to 8. fold: the part of the menu that holds the screen.
 export const VIEWS = [
   { id: 'predict', icon: 'user', label: 'Check a student', expert: 'Predict', tip: 'Click one student and see what may happen.' },
   { id: 'compare', icon: 'scale', label: 'Ask 5 AIs', expert: 'Compare models', tip: 'Five different AIs look at the same student. Do they agree?' },
   { id: 'batch', icon: 'users', label: 'Check a class', expert: 'Batch CSV', tip: 'Give it a list of students and see who needs help first.' },
-  { id: 'benchmarks', icon: 'target', more: true, label: 'How good is it?', expert: 'Benchmarks', tip: 'How often it is right, and where it makes mistakes.' },
-  { id: 'ablation', icon: 'layers', more: true, label: 'Parts of the AI', expert: 'Ablation study', tip: 'Take one part of the AI away and see what changes.' },
-  { id: 'architecture', icon: 'sliders', more: true, label: 'How it works', expert: 'Architecture & audit', tip: 'From a student’s details to the answer, in five steps.' },
-  { id: 'stress', icon: 'shield', more: true, label: 'Try to break it', expert: 'Stress test', tip: 'Send broken files and strange numbers. It should explain the problem, not crash.' },
-  { id: 'system', icon: 'server', more: true, label: 'Behind the scenes', expert: 'System & API', tip: 'What happens when you press a button, and how fast it is.' },
+  { id: 'benchmarks', icon: 'target', fold: 'more', label: 'How good is it?', expert: 'Benchmarks', tip: 'How often it is right, and where it makes mistakes.' },
+  { id: 'ablation', icon: 'layers', fold: 'more', label: 'Parts of the AI', expert: 'Ablation study', tip: 'Take one part of the AI away and see what changes.' },
+  { id: 'architecture', icon: 'sliders', fold: 'more', label: 'How it works', expert: 'Architecture & audit', tip: 'From a student’s details to the answer, in five steps.' },
+  { id: 'stress', icon: 'shield', fold: 'more', label: 'Try to break it', expert: 'Stress test', tip: 'Send broken files and strange numbers. It should explain the problem, not crash.' },
+  { id: 'system', icon: 'server', fold: 'more', label: 'Behind the scenes', expert: 'System & API', tip: 'What happens when you press a button, and how fast it is.' },
 ];
-// The start page is the same for everybody.
+// The project itself: what it is for, the data, the features and the reasons.
+const ABOUT = [
+  { id: 'overview', icon: 'eye', label: 'Overview', expert: 'Overview', tip: 'The whole project in one minute.' },
+  { id: 'data', icon: 'database', label: 'The data', expert: 'Dataset', tip: 'Who the AI learned from, and what happened to them.' },
+  { id: 'features', icon: 'grid', label: 'The features', expert: 'Features', tip: 'The 36 details the AI reads about each student.' },
+  { id: 'explain', icon: 'search', label: 'Explainable AI', expert: 'Explainable AI', tip: 'Why the AI gives an answer, and what it looks at most.' },
+].map((v) => ({ ...v, fold: 'about', single: true }));
 const HOME = { id: 'home', icon: 'home', label: 'Home', expert: 'Home', tip: 'The start page.', single: true };
-const ALL = [HOME, ...VIEWS];
+const KEYS = [HOME, ...VIEWS]; // 0 to 8
+const ALL = [...KEYS, ...ABOUT];
 
 const isExpert = () => document.body.classList.contains('detail');
 const nameOf = (view) => (isExpert() ? view.expert : view.label);
@@ -119,7 +127,7 @@ async function route() {
     a.classList.toggle('active', active);
     if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (view.more) openMore(true);
+  if (view.fold) openFold(view.fold);
   document.title = view === HOME ? 'EduGuard AI' : `${nameOf(view)} · EduGuard AI`;
   const inst = await ensure(view, key, params);
   inst.root.hidden = current !== key;
@@ -148,7 +156,6 @@ function setExpert(on, { reroute = true } = {}) {
     a.querySelector('.nav-name').textContent = nameOf(ALL.find((v) => v.id === a.dataset.view));
   });
   if (on) {
-    openMore(true);
     window.dispatchEvent(new CustomEvent('detailchange', { detail: on }));
   }
   if (reroute) route();
@@ -160,16 +167,22 @@ function closeMenu() {
   document.querySelector('.menu-button')?.setAttribute('aria-expanded', 'false');
 }
 
-// The five "Learn more" screens stay folded away until somebody wants them.
-function openMore(open) {
-  document.getElementById('nav-more').hidden = !open;
-  document.querySelector('.nav-fold').setAttribute('aria-expanded', String(open));
+// Two parts of the menu can be folded. Only one is open at a time, so the menu stays short.
+function openFold(name) {
+  document.querySelectorAll('.nav-fold').forEach((b) => {
+    const open = b.dataset.fold === name;
+    b.setAttribute('aria-expanded', String(open));
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
+  });
 }
 
 function buildRail() {
   const rail = document.getElementById('rail');
   const item = (v) => h('a', { href: `#/${v.id}`, 'data-view': v.id, 'data-tip': v.tip },
-    icon(v.icon, 19), h('span.nav-name', v.label), v !== HOME && h('span.key.tech', String(VIEWS.indexOf(v) + 1)));
+    icon(v.icon, 19), h('span.nav-name', v.label), VIEWS.includes(v) && h('span.key.tech', String(VIEWS.indexOf(v) + 1)));
+  const fold = (name, title, views) => [
+    h('button.nav-fold', { type: 'button', 'data-fold': name, 'aria-expanded': 'false', 'aria-controls': `nav-${name}`, onclick: (e) => openFold(e.currentTarget.getAttribute('aria-expanded') === 'true' ? null : name) }, title, icon('fold', 16)),
+    h('div.nav-part', { id: `nav-${name}`, hidden: true }, views.map(item))];
   const menuButton = h('button.menu-button', {
     type: 'button', 'aria-expanded': 'false', 'aria-controls': 'rail-menu',
     onclick: () => menuButton.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-open'))),
@@ -182,9 +195,9 @@ function buildRail() {
       menuButton),
     h('div.rail-menu', { id: 'rail-menu' },
       h('nav.nav', { 'aria-label': 'Screens' },
-        ALL.filter((v) => !v.more).map(item),
-        h('button.nav-fold', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-more', onclick: () => openMore(document.getElementById('nav-more').hidden) }, 'Learn more', icon('fold', 16)),
-        h('div', { id: 'nav-more', hidden: true }, VIEWS.filter((v) => v.more).map(item))),
+        KEYS.filter((v) => !v.fold).map(item),
+        fold('about', 'About the project', ABOUT),
+        fold('more', 'Learn more', VIEWS.filter((v) => v.fold))),
       h('div.rail-foot',
         h('div.level', { role: 'group', 'aria-label': 'Easy or expert view' },
           h('button', { type: 'button', 'data-level': 'easy', 'aria-pressed': 'true', 'data-tip': 'Easy view|Simple words and big results.', onclick: () => setExpert(false) }, 'Easy'),
@@ -239,7 +252,8 @@ function helpSheet() {
   if (document.querySelector('.sheet')) return;
   const keys = [
     ['0', 'Start page'],
-    ['1 – 8', 'Open a screen from the menu'],
+    ['1 – 3', 'Check a student, ask 5 AIs, check a class'],
+    ['4 – 8', 'The pages under “Learn more”'],
     ['D', 'Switch between easy and expert'],
     ['P', 'Big text'],
     ['?', 'This help'],
@@ -281,7 +295,7 @@ function onKey(evt) {
   if (typingTarget(evt) || evt.altKey || evt.ctrlKey || evt.metaKey) return;
   if (/^[0-8]$/.test(evt.key)) {
     evt.preventDefault();
-    navigate(ALL[Number(evt.key)].id);
+    navigate(KEYS[Number(evt.key)].id);
   } else if (evt.key === 'd' || evt.key === 'D') {
     setExpert(!isExpert());
   } else if (evt.key === 'p' || evt.key === 'P') {
@@ -300,6 +314,7 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 
 buildRail();
+openFold('about');
 startHelp();
 try { setPresenter(localStorage.getItem('eduguard.presenter') === '1'); } catch { /* ignore */ }
 let expertSaved = false;

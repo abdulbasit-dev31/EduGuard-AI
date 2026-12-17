@@ -110,7 +110,7 @@ SHAP_STEPS = {PROPOSED_KEY: 16, "mlp": 32, "resmlp": 32, "cnn1d": 8, "tabnet": 3
 FORBIDDEN_MODULES = (
     "src.data_pipeline", "src.train_proposed", "src.ablation_study", "src.losses",
     "src.tune_proposed", "src.seed_robustness", "src.evaluate_lab4", "src.export_dashboard",
-    "src.self_distillation", "src.crossval_final",
+    "src.self_distillation", "src.crossval_final", "src.dataset_analysis",
     "src.build_input_profile", "src.baselines.train_baselines", "src.baselines.checkpoints",
     "src.baselines.evaluate_baselines",
 )

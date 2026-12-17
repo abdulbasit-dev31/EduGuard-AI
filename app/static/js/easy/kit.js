@@ -2,6 +2,7 @@
 //
 //   OUTCOME.Dropout                 plain name, icon, sentence and explanation of one result
 //   MODEL_HELP.mlp                  one sentence about each AI model
+//   fieldWords(name)                the plain name of one of the 36 details, and what it means
 //   describe(fields, record, name)  one detail of a student as a short sentence
 //   reasons(schema, ...)            the groups of details that pushed an answer the most
 //   studentStrip(samples)           the row of faces on top of three screens
@@ -20,7 +21,7 @@ export const OURS = 'sg_fusionnet';
 export const OUTCOME = {
   Dropout: {
     label: 'Dropout', icon: 'leave', headline: 'May drop out',
-    tip: 'Dropout|The student leaves university without finishing.',
+    tip: 'Dropout|The student leaves the course without finishing. In this data, moving to another course or university counts too.',
     advice: 'Talk to this student soon.',
   },
   Enrolled: {
@@ -59,8 +60,50 @@ export const GROUPS = {
   Demographic: { label: 'The student', icon: 'user', tip: 'The student|Age, gender, marital status, nationality.' },
   Enrollment: { label: 'Joining', icon: 'edit', tip: 'Joining|The course, how they applied, day or evening classes.' },
   Family: { label: 'Family', icon: 'home', tip: 'Family|Education and jobs of the mother and father.' },
-  'Macro-econ.': { label: 'The country', icon: 'globe', tip: 'The country|Unemployment, prices and growth in the year the student joined.' },
+  'Macro-econ.': { label: 'The country', icon: 'globe', tip: 'The country|People without work, prices and growth in Portugal at that time.' },
 };
+
+// A short name and one sentence for each of the 36 details. {n} is the semester.
+const SEM_WORDS = {
+  approved: ['Subjects passed', 'How many subjects the student passed in semester {n}.'],
+  grade: ['Average grade', 'The average mark of the passed subjects in semester {n}, out of 20. 10 is a pass.'],
+  enrolled: ['Subjects taken', 'How many subjects the student signed up for in semester {n}.'],
+  evaluations: ['Exams taken', 'How many exams and tests the student took in semester {n}.'],
+  'without evaluations': ['Subjects with no exam', 'Subjects of semester {n} where the student never took an exam.'],
+  credited: ['Subjects from before', 'Subjects of semester {n} already counted from earlier study.'],
+};
+const FIELD_WORDS = {
+  'Previous qualification': ['Earlier education', 'The highest schooling the student had before this course.'],
+  'Previous qualification (grade)': ['Earlier school grade', 'The grade from the schooling before this course, from 0 to 200.'],
+  'Admission grade': ['Entrance score', 'The score that gave the student a place, from 0 to 200.'],
+  Debtor: ['Owes money', 'Does the student owe money to the university?'],
+  'Tuition fees up to date': ['Fees paid on time', 'Are the university fees paid up to date?'],
+  'Scholarship holder': ['Scholarship', 'Does the student get money to help with studies?'],
+  Displaced: ['Away from home', 'Does the student live away from home to study?'],
+  Gender: ['Gender', 'As written in the university’s records.'],
+  'Age at enrollment': ['Age', 'How old the student was when starting the course.'],
+  'Marital status': ['Marital status', 'Single, married, divorced and so on.'],
+  Nacionality: ['Nationality', 'The country the student comes from.'],
+  International: ['From abroad', 'Does the student come from outside Portugal?'],
+  'Educational special needs': ['Special needs', 'Does the student need extra help to learn?'],
+  'Application mode': ['Way of applying', 'How the student got a place: the normal way or a special way.'],
+  'Application order': ['Choice number', 'Was this course the student’s first choice, the second, or later?'],
+  Course: ['Course', 'Which of the 17 courses the student takes.'],
+  'Daytime/evening attendance': ['Day or evening', 'Are the classes during the day or in the evening?'],
+  "Mother's qualification": ['Mother’s education', 'The highest schooling of the mother.'],
+  "Father's qualification": ['Father’s education', 'The highest schooling of the father.'],
+  "Mother's occupation": ['Mother’s job', 'The kind of work the mother does.'],
+  "Father's occupation": ['Father’s job', 'The kind of work the father does.'],
+  'Unemployment rate': ['People without work', 'How many people in Portugal had no job (unemployment).'],
+  'Inflation rate': ['Prices', 'How fast prices in Portugal went up (inflation).'],
+  GDP: ['The economy', 'Was the economy of Portugal growing or shrinking (GDP)?'],
+};
+const SEM_FIELD = /^Curricular units (1st|2nd) sem \((.+)\)$/;
+export function fieldWords(name) {
+  const sem = SEM_FIELD.exec(name);
+  const [label, tip] = sem ? SEM_WORDS[sem[2]] : FIELD_WORDS[name];
+  return { label, tip: tip.replace('{n}', sem?.[1] === '1st' ? '1' : '2') };
+}
 
 const yes = (v) => toNumber(v) === 1;
 const option = (field, v) => field?.options?.find((o) => o.code === toNumber(v))?.label ?? `code ${v}`;
@@ -69,7 +112,7 @@ const units = (n) => `${fmt.value(n)} subject${toNumber(n) === 1 ? '' : 's'}`;
 // One detail of the student, said the way a person would say it.
 export function describe(fields, record, name) {
   const v = record[name];
-  const sem = /^Curricular units (1st|2nd) sem \((.+)\)$/.exec(name);
+  const sem = SEM_FIELD.exec(name);
   if (sem) {
     const when = `in semester ${sem[1] === '1st' ? 1 : 2}`;
     const signed = record[`Curricular units ${sem[1]} sem (enrolled)`];
@@ -205,6 +248,16 @@ export const outcomeIcon = (name, size = 20) => icon(OUTCOME[name].icon, size);
 
 export function outcomeTag(name, size = 16) {
   return h(`span.ez-tag.o-${name}`, { 'data-tip': OUTCOME[name].tip, tabindex: '0' }, outcomeIcon(name, size), labelOf(name));
+}
+
+// Whole numbers that add up to exactly 100 (largest remainder), for "32 of 100 students".
+export function outOf100(counts) {
+  const total = counts.reduce((a, b) => a + b, 0);
+  const exact = counts.map((c) => (c * 100) / total);
+  const out = exact.map(Math.floor);
+  const order = exact.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let i = 0; out.reduce((a, b) => a + b, 0) < 100; i += 1) out[order[i][1]] += 1;
+  return out;
 }
 
 // Three labelled bars: the chance of each result.

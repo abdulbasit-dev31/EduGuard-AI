@@ -91,6 +91,12 @@ const ROUTES = [
     response: ['raw_features', 'classes', 'groups[].fields[]', 'macro_contexts', 'low_confidence_threshold', 'max_rows'],
   },
   {
+    key: 'GET /dataset', method: 'GET', path: '/dataset', nodes: ['files'],
+    plain: 'Facts about the dataset, its 36 features and the explanations.',
+    served: 'experiments/dashboard/dataset.json, read once at start-up and returned byte for byte. src/dataset_analysis.py wrote it offline; the server never opens data/.',
+    response: ['dataset', 'fields[]: name, group, parts[], link, shap, permutation_f1', 'explanations: groups[], adds_up, deletion, stability, agreement'],
+  },
+  {
     key: 'GET /samples', method: 'GET', path: '/samples', nodes: ['files'],
     plain: 'Example students for the demo.',
     served: 'demo_students.json, kept in app.state since start-up; samples/unseen_student.json is read again on each call.',
@@ -128,7 +134,7 @@ const ROUTE_INDEX = new Map(ROUTES.map((r) => [r.key, r]));
 const FORBIDDEN = [
   'src.data_pipeline', 'src.train_proposed', 'src.ablation_study', 'src.losses',
   'src.tune_proposed', 'src.seed_robustness', 'src.evaluate_lab4', 'src.export_dashboard',
-  'src.self_distillation', 'src.crossval_final',
+  'src.self_distillation', 'src.crossval_final', 'src.dataset_analysis',
   'src.build_input_profile', 'src.baselines.train_baselines', 'src.baselines.checkpoints', 'src.baselines.evaluate_baselines',
 ];
 
@@ -633,7 +639,7 @@ function applyHighlight() {
   applyEdgeMarkers(edges);
   const pinnedNode = S.pin?.kind === 'node' ? S.pin.key : null;
   for (const [k, g] of Object.entries(el.nodes)) g.setAttribute('aria-pressed', String(k === pinnedNode));
-  // Every endpoint passes the browser and FastAPI, so lighting all twelve rows would say nothing.
+  // Every endpoint passes the browser and FastAPI, so lighting all the rows would say nothing.
   const everyRoute = sel?.kind === 'node' && (sel.key === 'browser' || sel.key === 'api');
   for (const [k, row] of el.epRows) row.row.classList.toggle('is-linked', !everyRoute && routes.has(k));
   const auditLit = sel?.kind === 'node' ? sel.key : null;
@@ -1377,6 +1383,7 @@ function plainResult(r, res) {
         return `${fmt.plural(ms.length, 'model')}, ${n(files.filter((f) => f.verified === true).length)} of ${n(files.length)} files verified.`;
       }
       case 'GET /benchmarks': return `Saved test results for ${fmt.plural(res.models?.length || 0, 'model')}.`;
+      case 'GET /dataset': return `${n(res.dataset?.students)} students, ${n(res.fields?.length)} features, explanations checked on ${n(res.explanations?.students)} test students.`;
       case 'GET /health': return `Status "${res.status}", ${fmt.plural(res.models_loaded, 'model')} loaded ${res.load_count === 1 ? 'once' : `${n(res.load_count)} times`}, up ${hms(res.uptime_s)}.`;
       case 'GET /schema': return `${n(res.raw_features?.length)} input fields in ${fmt.plural(res.groups?.length || 0, 'group')}.`;
       case 'GET /samples': return `${fmt.plural(res.students?.length || 0, 'example student')} and one default record.`;

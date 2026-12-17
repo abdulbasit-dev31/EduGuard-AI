@@ -134,9 +134,10 @@ code { font-size: .88em; background: var(--paper-2); padding: 1px 5px; border-ra
 .nav-fold:hover { background: var(--paper); color: var(--ink); }
 .nav-fold svg { transition: transform .2s; }
 .nav-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
-#nav-more { display: grid; gap: 1px; }
-#nav-more[hidden] { display: none; }
-#nav-more a { min-height: 34px; font-size: .92rem; }
+.nav-part { display: grid; gap: 1px; }
+.nav-part[hidden] { display: none; }
+.nav-part a { min-height: 34px; font-size: .92rem; }
+.nav-part + .nav-fold { margin-top: 4px; }
 .nav a {
   display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 10px;
   min-height: 39px; padding: 0 10px; border-radius: 8px;

@@ -22,6 +22,7 @@ Endpoints
     GET  /schema           form definition: 36 fields in the 8 semantic groups
     GET  /samples          curated held-out students for the demo
     GET  /benchmarks       research dashboard data (experiments/dashboard/benchmarks.json)
+    GET  /dataset          the dataset, its 36 features and the checked explanations (experiments/dashboard/dataset.json)
     GET  /audit            code map for the live code audit
     GET  /template.csv     an upload template with one example student
     GET  /stress           stress-test cases (samples/stress_tests/manifest.json); file bytes at /stress/<name>
@@ -63,6 +64,7 @@ from src.inference import (
 
 STATIC = Path(__file__).resolve().parent / "static"
 BENCHMARKS = ROOT / "experiments" / "dashboard" / "benchmarks.json"
+DATASET = ROOT / "experiments" / "dashboard" / "dataset.json"
 DEMO_STUDENTS = ROOT / "samples" / "demo_students.json"
 DEFAULT_STUDENT = ROOT / "samples" / "unseen_student.json"
 STRESS_DIR = ROOT / "samples" / "stress_tests"
@@ -117,6 +119,7 @@ async def lifespan(app):
         log.error("Models were NOT loaded: %s", exc)
     state.startup_ms = round((time.perf_counter() - began) * 1000, 1)
     state.benchmarks = BENCHMARKS.read_bytes() if BENCHMARKS.is_file() else None
+    state.dataset = DATASET.read_bytes() if DATASET.is_file() else None
     state.samples = json.loads(DEMO_STUDENTS.read_text(encoding="utf-8")) if DEMO_STUDENTS.is_file() else None
     if state.registry is not None:
         log.info("EduGuard AI ready: %d models verified and loaded once in %.1f s (registry %.0f ms).",
@@ -325,6 +328,15 @@ def benchmarks(request: Request):
     if raw is None:
         return error_body(503, "benchmarks_missing", "The dashboard data has not been exported yet.",
                           hint="Run: python -m src.export_dashboard")
+    return Response(content=raw, media_type="application/json")
+
+
+@app.get("/dataset")
+def dataset(request: Request):
+    raw = request.app.state.dataset
+    if raw is None:
+        return error_body(503, "dataset_missing", "The dataset analysis has not been exported yet.",
+                          hint="Run: python -m src.dataset_analysis")
     return Response(content=raw, media_type="application/json")
 
 

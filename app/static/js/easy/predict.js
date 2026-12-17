@@ -152,7 +152,7 @@ function drawAnswer(res) {
       sureRing(res.confidence, low, classColor(top))),
     h('div.ez-answer-body',
       h('div', h('h2', 'Chances'), chances(res.probabilities, top)),
-      h('div', h('h2', 'Why?', helpDot('Why?|The three groups of details that pushed this answer the most. Experts call the method SHAP.')), el.why)),
+      h('div', h('h2', 'Why?', helpDot('Why?|The three groups of details that pushed this answer the most. Experts call the method SHAP.'), h('a.ez-all', { href: '#/explain', 'data-tip': 'All reasons|Follow every reason for this student, step by step.' }, 'See all reasons')), el.why)),
     h('div.ez-answer-foot',
       odd.length > 0
         ? h('p.ez-note', { 'data-tip': `Why unusual?|${odd[0].message}`, tabindex: '0' }, icon('alert', 18), 'Very different from the students the AI learned from. Be careful.')

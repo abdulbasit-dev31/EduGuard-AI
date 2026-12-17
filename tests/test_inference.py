@@ -144,7 +144,7 @@ def test_cli_rejects_bad_input_with_exit_code_2(tmp_path):
 
 def test_forbidden_list_covers_training_entry_points():
     for name in ("src.train_proposed", "src.ablation_study", "src.losses", "src.data_pipeline",
-                 "src.self_distillation", "src.crossval_final"):
+                 "src.self_distillation", "src.crossval_final", "src.dataset_analysis"):
         assert name in FORBIDDEN_MODULES
 
 

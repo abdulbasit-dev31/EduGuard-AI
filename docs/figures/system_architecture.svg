@@ -74,7 +74,7 @@
   <g class="mono" font-size="11.5">
     <text x="354" y="286">GET  /health  /models  /schema</text>
     <text x="354" y="305">GET  /samples /benchmarks /audit</text>
-    <text x="354" y="324">GET  /stress  /template.csv</text>
+    <text x="354" y="324">GET  /dataset /stress  /template.csv</text>
     <text x="354" y="349" class="mono navy">POST /predict</text><text x="610" y="349" text-anchor="end" class="sans muted" font-size="11.5">1 model + SHAP</text>
     <text x="354" y="368" class="mono navy">POST /compare</text><text x="610" y="368" text-anchor="end" class="sans muted" font-size="11.5">same input, 2-5 models</text>
     <text x="354" y="387" class="mono navy">POST /predict/batch</text><text x="610" y="387" text-anchor="end" class="sans muted" font-size="11.5">CSV file</text>
@@ -143,7 +143,7 @@
   <rect x="44" y="562" width="1152" height="74" fill="#f5f2eb" opacity="0.9"/>
   <g class="mono" font-size="12">
     <text x="52" y="582">data/raw/data.csv → data_pipeline.py → train_proposed.py · self_distillation.py · ablation_study.py · baselines/train_baselines.py → saved_models/</text>
-    <text x="52" y="604">evaluate_lab4.py · seed_robustness.py → experiments/*.csv → export_dashboard.py → experiments/dashboard/benchmarks.json</text>
+    <text x="52" y="604">evaluate_lab4.py · seed_robustness.py → experiments/*.csv → export_dashboard.py · dataset_analysis.py → experiments/dashboard/*.json</text>
   </g>
   <text x="52" y="627" class="sans" font-size="12.5">At start-up the server checks sys.modules for these training modules and reports the result on /health and /audit:</text>
   <text x="686" y="627" class="mono" font-size="12" style="fill:#2c6b55">forbidden_modules_imported = []</text>
@@ -152,5 +152,5 @@
   <path d="M1111 520 L1111 488" class="dash" marker-end="url(#arrow)"/>
   <text x="1103" y="508" class="sans muted" font-size="11" text-anchor="end">writes weights</text>
   <path d="M476 520 L476 488" class="dash" marker-end="url(#arrow)"/>
-  <text x="484" y="508" class="sans muted" font-size="11">benchmarks.json, read-only (GET /benchmarks)</text>
+  <text x="484" y="508" class="sans muted" font-size="11">benchmarks.json, dataset.json, read-only</text>
 </svg>

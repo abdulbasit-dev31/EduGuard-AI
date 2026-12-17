@@ -10,7 +10,7 @@ This is the team's script for the class demo and the defense. The rubric weights
 4. Leave the menu switch on **Easy** for the class: photos, drawings, plain words, and a short explanation when you point at anything. No easy page needs scrolling on a laptop. When the examiner asks a technical question, press **D** (or click **Expert**): the same screen opens with tables, curves, timings, input fingerprints, code references and raw API JSON. Press **D** again to go back.
 5. Turn Wi-Fi off once and reload: the app still works, because nothing comes from the internet.
 6. Keep `samples/stress_tests/` open in File Explorer for the unseen-file test.
-7. Run `python -m pytest` once; it should end with `116 passed`.
+7. Run `python -m pytest` once; it should end with `144 passed`.
 
 ## 30-second opening
 
@@ -33,6 +33,19 @@ Use the Easy view. Point at things while you talk: a short explanation appears b
 | 4:15 | **6 How it works** | Press *Play all steps*. | "Details, 8 groups, two readers, mix, answer. The numbers in steps 4 and 5 are live." |
 | 5:00 | **7 Try to break it** | Press *Run all 24 tests*, then click *A photo, not a list*. | "Broken files and impossible numbers: it explains the problem and never crashes." |
 | 5:40 | **8 Behind the scenes** | Press *Send a question*. | "The models are loaded once and only answer. Nothing is learning now." |
+
+### If you are asked about the data, the features or the explanations (2 minutes)
+
+The four pages are under *About the project* in the menu. Each one fits on one screen.
+
+| Page | Do | Say |
+| --- | --- | --- |
+| **Overview** | Point at the 100 small people. | "Of 100 students, 32 left without finishing, 18 were still studying and 50 graduated. Below you see the whole project in five steps: the data, the features, the AI, the exam, the reasons." |
+| **The data** | Point at the long bar. | "4,424 real students from Portugal. The AI learned from 3,096. With 664 we chose the settings. The last 664 were locked away for the final exam. Nothing is missing and no row is repeated. One weak point we found: 180 students of one course have no study record." |
+| **The features** | Click *Semester 2*, then *Money*. | "36 details in 8 groups. Of the students who passed nothing in semester 2, 84 of 100 dropped out. Of those who passed six subjects, only 7. When the fees were not paid, 87 of 100 dropped out." |
+| **Explainable AI** | Click *Sara*. Follow the bars from top to bottom. | "An average student has a 31 % chance to drop out. Sara passed nothing in semester 2: plus 55. And so on, until 79. The reasons add up to the answer. We also checked them: when we hide the three strongest groups, the chance falls by 37 points; with any three groups it is only 15." |
+
+Press **D** on these pages to get the full tables: all 36 features with Cramér's V, SHAP and permutation importance, the 36 SHAP values of the student, and the five checks.
 
 ## Expert demo for the examiner (about 9 minutes)
 
@@ -111,10 +124,10 @@ Screen 06 shows this table live from `GET /audit` in the Expert view (press **D*
 | Validation | Field rules (hard errors) | `src/input_validation.py:64-90` | `field_rules` |
 | Validation | Training-range and consistency warnings | `src/input_validation.py:327-382` | `RecordValidator.check_values` |
 | Validation | CSV upload parsing | `src/input_validation.py:171-232` | `parse_csv_bytes` |
-| Web app | Start-up: registry built once | `app/main.py:99-124` | `lifespan` |
-| Web app | POST /predict | `app/main.py:372-378` | `predict` |
-| Web app | POST /compare | `app/main.py:382-388` | `compare` |
-| Web app | Error handlers (no tracebacks) | `app/main.py:203-208` | `unhandled_error` |
+| Web app | Start-up: registry built once | `app/main.py:101-127` | `lifespan` |
+| Web app | POST /predict | `app/main.py:384-390` | `predict` |
+| Web app | POST /compare | `app/main.py:394-400` | `compare` |
+| Web app | Error handlers (no tracebacks) | `app/main.py:206-211` | `unhandled_error` |
 
 What to say for each:
 
@@ -130,6 +143,10 @@ What to say for each:
 | Item | Value |
 | --- | --- |
 | Data | UCI 697, 4,424 students, 36 raw fields → 129 encoded; split 3,096 / 664 / 664 (seed 42), no overlap |
+| Outcomes | 1,421 Dropout / 794 Enrolled / 2,209 Graduate (32 / 18 / 50 of 100) |
+| Strongest features (Cramér's V) | units passed semester 2 0.53, semester 1 0.48; grade semester 2 0.45; fees paid 0.43 |
+| SHAP per group (mean, in points) | semester 2 19, semester 1 8, money 7, joining 5, family 4, country 3, student 2, earlier school 2 |
+| Checks of SHAP (664 test students) | adds up within 1.1 points; hide the top 3 groups −36.9 points, random 3 −15.0; same top reason with a second sample 95.9 % |
 | Parameters | SG-FusionNet 53,059; MLP 75,523; Residual MLP 215,811; 1D-CNN 48,131; TabNet 36,008 |
 | Cross-validation, 3,760 students | ours 0.719 Macro-F1 / 0.771 accuracy (Lab 4 training 0.711 / 0.763); MLP 0.703 / 0.767; Residual MLP 0.702 / 0.768; MLP with the same extra training 0.710 / 0.776 |
 | Test Macro-F1 (seed 42) | ours 0.713 (Lab 4 training 0.705); Residual MLP 0.701; MLP 0.697; 1D-CNN 0.665; TabNet 0.623 |
@@ -142,7 +159,7 @@ What to say for each:
 | Low-confidence flag (0.60, tuned on validation) | test: 28.2 % flagged, accuracy 50.8 % flagged vs 86.4 % confident |
 | Ablation (5 seeds, Lab 4 training) | B attention −0.013 Macro-F1 (4/5); C dense branch −0.050 Dropout recall (4/5); D focal loss −0.055 Enrolled recall (4/5); E grouping −0.024 Dropout recall (4/5) |
 | Serving (laptop CPU) | 18 ms per prediction round trip; 0.29 s with SHAP; five models 20 ms; 664-row CSV × 5 models ≈ 0.5 s; start-up ≈ 3 s |
-| Tests | 116 pytest tests (55 of them check the NumPy engine against PyTorch); 15 stress files + 9 API stress cases |
+| Tests | 144 pytest tests (55 of them check the NumPy engine against PyTorch); 15 stress files + 9 API stress cases |
 
 ## Viva questions (two per member; practise all of them)
 
@@ -175,6 +192,12 @@ What to say for each:
 **Explainability and data**
 
 13. *How is SHAP computed?* Expected Gradients: integrate gradients from 100 training rows to the student along 16 points each, then sum the one-hot columns of each raw field. The base value plus the contributions equals the model's probability.
+    - *How do you know the explanations are right?* We tested them on all 664 test students. They add up to the model's answer (largest gap 1.1 points). Hiding the three strongest groups lowers the answer by 36.9 points, three random groups only 15.0. A second background sample names the same strongest group for 95.9 % of the students, and permutation importance finds the same top three groups.
+    - *Why is the rank correlation with permutation importance only 0.61?* The two methods ask different questions. Units passed in semester 1 and 2 go together (Spearman 0.89), so shuffling one of them changes little because the other still carries the information. SHAP shares the credit between them. On the strong features both agree.
+    - *Where does the data come from?* The Polytechnic Institute of Portalegre in Portugal, students who started between 2008/09 and 2018/19; UCI dataset 697, licence CC BY 4.0.
+    - *What exactly is a dropout here?* The result was written down when the normal time of the course was over. A student who moved to another course or university also counts as a dropout.
+    - *Is the dataset clean?* Yes: no empty cell, no repeated row, nobody passed more units than they took. One weak point: 180 students of *Animation and Multimedia Design* have only zeros in their study fields.
+    - *The classes are unbalanced. What did you do?* The split keeps the same mix in every part (stratified), the loss gives small classes more weight, and we report Macro-F1.
 14. *Do SHAP values show causes?* No. They show what the network relies on. Correlated fields share credit.
 15. *Could the model be unfair?* We have not audited it across gender, age or nationality; that is listed as a limitation.
 16. *What are the most common errors?* Graduates called Enrolled (39) and dropouts called Enrolled (36); the five most confident errors depend on facts outside the 36 fields (later semesters, payment dates, personal reasons).
@@ -186,8 +209,8 @@ Marks scale with authorship, so each member should commit their own part under t
 | Member | Owns | Suggested commits |
 | --- | --- | --- |
 | A | serving backend | `app/main.py`, `app/run.py`, `src/inference.py` (registry, audit), `src/input_validation.py`, `tests/` |
-| B | web frontend | `app/static/` (design system, charts, the eight screens in an easy and an expert version, hover help), `docs/figures/system_architecture.svg`, screenshots |
-| C | evidence and documents | `src/export_dashboard.py`, `src/make_stress_samples.py`, `samples/`, `README.md`, `Final_Project_Report.*`, this guide |
+| B | web frontend | `app/static/` (design system, charts, the start page, the eight screens in an easy and an expert version, the four *About the project* pages, hover help), `docs/figures/system_architecture.svg`, screenshots |
+| C | evidence and documents | `src/export_dashboard.py`, `src/dataset_analysis.py`, `src/make_stress_samples.py`, `samples/`, `README.md`, `Final_Project_Report.*`, this guide |
 
 Commit in small steps with messages that say what changed (for example `serve: build ModelRegistry once in lifespan`, `ui: compare screen with five-model agreement`). See `docs/RELEASE_v3.0-terminal.md` for the tag commands.
 

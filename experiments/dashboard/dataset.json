@@ -1,0 +1,2461 @@
+{
+  "generated_by": "python -m src.dataset_analysis",
+  "classes": [
+    "Dropout",
+    "Enrolled",
+    "Graduate"
+  ],
+  "dataset": {
+    "name": "Predict Students' Dropout and Academic Success (UCI 697)",
+    "source": "Polytechnic Institute of Portalegre, Portugal",
+    "url": "https://doi.org/10.24432/C5MC89",
+    "paper": "https://doi.org/10.3390/data7110146",
+    "license": "CC BY 4.0",
+    "joined": "2008/09 to 2018/19",
+    "sha256": "3ef126de5cefff26eb11fbb4237f1a1401cb64b488e2f1d598c23cedeb4c45ae",
+    "students": 4424,
+    "features": 36,
+    "groups": 8,
+    "courses": 17,
+    "outcomes": [
+      1421,
+      794,
+      2209
+    ],
+    "splits": {
+      "train": [
+        995,
+        556,
+        1545
+      ],
+      "val": [
+        213,
+        119,
+        332
+      ],
+      "test": [
+        213,
+        119,
+        332
+      ]
+    },
+    "quality": {
+      "missing_cells": 0,
+      "duplicate_rows": 0,
+      "passed_more_than_taken": 0,
+      "grade_without_pass": 0,
+      "students_in_two_splits": 0,
+      "empty_study_records": 180,
+      "empty_by_course": {
+        "171": 180
+      }
+    },
+    "age": {
+      "youngest": 17,
+      "median": 20,
+      "oldest": 70,
+      "share_20_or_younger": 0.5766
+    },
+    "women": 2868,
+    "men": 1556,
+    "from_portugal": 4314,
+    "macro_years": 10,
+    "related_pairs": [
+      {
+        "a": "Curricular units 1st sem (enrolled)",
+        "b": "Curricular units 2nd sem (enrolled)",
+        "rank_correlation": 0.9618
+      },
+      {
+        "a": "Curricular units 1st sem (credited)",
+        "b": "Curricular units 2nd sem (credited)",
+        "rank_correlation": 0.9143
+      },
+      {
+        "a": "Curricular units 1st sem (approved)",
+        "b": "Curricular units 2nd sem (approved)",
+        "rank_correlation": 0.8917
+      },
+      {
+        "a": "Curricular units 1st sem (grade)",
+        "b": "Curricular units 2nd sem (grade)",
+        "rank_correlation": 0.7624
+      },
+      {
+        "a": "Curricular units 1st sem (enrolled)",
+        "b": "Curricular units 1st sem (approved)",
+        "rank_correlation": 0.7066
+      },
+      {
+        "a": "Curricular units 1st sem (approved)",
+        "b": "Curricular units 2nd sem (enrolled)",
+        "rank_correlation": 0.6994
+      }
+    ]
+  },
+  "fields": [
+    {
+      "name": "Curricular units 1st sem (credited)",
+      "group": "Sem-1",
+      "kind": "count",
+      "distinct": 21,
+      "range": [
+        0.0,
+        0.0,
+        0.71,
+        20.0
+      ],
+      "parts": [
+        {
+          "label": "None",
+          "n": 3847,
+          "outcomes": [
+            1242,
+            697,
+            1908
+          ]
+        },
+        {
+          "label": "1 or more",
+          "n": 577,
+          "outcomes": [
+            179,
+            97,
+            301
+          ]
+        }
+      ],
+      "link": 0.0177,
+      "shap": 0.00684,
+      "shap_by_class": [
+        0.01023,
+        0.00709,
+        0.0037
+      ],
+      "dropout_direction": 0.5587,
+      "permutation_f1": -0.00639,
+      "permutation_accuracy": -0.00633
+    },
+    {
+      "name": "Curricular units 1st sem (enrolled)",
+      "group": "Sem-1",
+      "kind": "count",
+      "distinct": 23,
+      "range": [
+        0.0,
+        6.0,
+        6.27,
+        26.0
+      ],
+      "parts": [
+        {
+          "label": "Took no subjects",
+          "n": 180,
+          "outcomes": [
+            77,
+            28,
+            75
+          ]
+        },
+        {
+          "label": "Took 1 to 5",
+          "n": 1057,
+          "outcomes": [
+            462,
+            265,
+            330
+          ]
+        },
+        {
+          "label": "Took 6",
+          "n": 1910,
+          "outcomes": [
+            605,
+            316,
+            989
+          ]
+        },
+        {
+          "label": "Took 7",
+          "n": 656,
+          "outcomes": [
+            164,
+            110,
+            382
+          ]
+        },
+        {
+          "label": "Took 8 or more",
+          "n": 621,
+          "outcomes": [
+            113,
+            75,
+            433
+          ]
+        }
+      ],
+      "link": 0.1776,
+      "shap": 0.05093,
+      "shap_by_class": [
+        0.03511,
+        0.0266,
+        0.05998
+      ],
+      "dropout_direction": 0.9041,
+      "permutation_f1": 0.0213,
+      "permutation_accuracy": 0.024
+    },
+    {
+      "name": "Curricular units 1st sem (evaluations)",
+      "group": "Sem-1",
+      "kind": "count",
+      "distinct": 35,
+      "range": [
+        0.0,
+        8.0,
+        8.3,
+        45.0
+      ],
+      "parts": [
+        {
+          "label": "No exams",
+          "n": 349,
+          "outcomes": [
+            246,
+            28,
+            75
+          ]
+        },
+        {
+          "label": "1 to 5 exams",
+          "n": 259,
+          "outcomes": [
+            143,
+            31,
+            85
+          ]
+        },
+        {
+          "label": "6 or 7 exams",
+          "n": 1301,
+          "outcomes": [
+            272,
+            150,
+            879
+          ]
+        },
+        {
+          "label": "8 to 10 exams",
+          "n": 1533,
+          "outcomes": [
+            374,
+            328,
+            831
+          ]
+        },
+        {
+          "label": "11 or more",
+          "n": 982,
+          "outcomes": [
+            386,
+            257,
+            339
+          ]
+        }
+      ],
+      "link": 0.2614,
+      "shap": 0.02346,
+      "shap_by_class": [
+        0.01112,
+        0.03452,
+        0.02462
+      ],
+      "dropout_direction": -0.8444,
+      "permutation_f1": 0.0065,
+      "permutation_accuracy": 0.00783
+    },
+    {
+      "name": "Curricular units 1st sem (approved)",
+      "group": "Sem-1",
+      "kind": "count",
+      "distinct": 23,
+      "range": [
+        0.0,
+        5.0,
+        4.71,
+        26.0
+      ],
+      "parts": [
+        {
+          "label": "Passed nothing",
+          "n": 718,
+          "outcomes": [
+            570,
+            71,
+            77
+          ]
+        },
+        {
+          "label": "Passed 1 or 2",
+          "n": 287,
+          "outcomes": [
+            205,
+            75,
+            7
+          ]
+        },
+        {
+          "label": "Passed 3 or 4",
+          "n": 702,
+          "outcomes": [
+            297,
+            238,
+            167
+          ]
+        },
+        {
+          "label": "Passed 5",
+          "n": 723,
+          "outcomes": [
+            145,
+            193,
+            385
+          ]
+        },
+        {
+          "label": "Passed 6",
+          "n": 1171,
+          "outcomes": [
+            117,
+            138,
+            916
+          ]
+        },
+        {
+          "label": "Passed 7 or more",
+          "n": 823,
+          "outcomes": [
+            87,
+            79,
+            657
+          ]
+        }
+      ],
+      "link": 0.4752,
+      "shap": 0.11524,
+      "shap_by_class": [
+        0.07594,
+        0.06815,
+        0.13586
+      ],
+      "dropout_direction": -0.8975,
+      "permutation_f1": 0.11429,
+      "permutation_accuracy": 0.1383
+    },
+    {
+      "name": "Curricular units 1st sem (grade)",
+      "group": "Sem-1",
+      "kind": "grade20",
+      "distinct": 805,
+      "range": [
+        0.0,
+        12.29,
+        10.64,
+        18.88
+      ],
+      "parts": [
+        {
+          "label": "No grade (passed nothing)",
+          "n": 718,
+          "outcomes": [
+            570,
+            71,
+            77
+          ]
+        },
+        {
+          "label": "Below 11.5",
+          "n": 659,
+          "outcomes": [
+            269,
+            200,
+            190
+          ]
+        },
+        {
+          "label": "11.5 to 12.5",
+          "n": 1013,
+          "outcomes": [
+            282,
+            237,
+            494
+          ]
+        },
+        {
+          "label": "12.5 to 13.5",
+          "n": 1007,
+          "outcomes": [
+            173,
+            181,
+            653
+          ]
+        },
+        {
+          "label": "13.5 or more",
+          "n": 1027,
+          "outcomes": [
+            127,
+            105,
+            795
+          ]
+        }
+      ],
+      "link": 0.3876,
+      "shap": 0.0136,
+      "shap_by_class": [
+        0.01959,
+        0.01539,
+        0.0055
+      ],
+      "dropout_direction": 0.877,
+      "permutation_f1": 0.00253,
+      "permutation_accuracy": 0.00291
+    },
+    {
+      "name": "Curricular units 1st sem (without evaluations)",
+      "group": "Sem-1",
+      "kind": "count",
+      "distinct": 11,
+      "range": [
+        0.0,
+        0.0,
+        0.14,
+        12.0
+      ],
+      "parts": [
+        {
+          "label": "None",
+          "n": 4130,
+          "outcomes": [
+            1297,
+            724,
+            2109
+          ]
+        },
+        {
+          "label": "1 or more",
+          "n": 294,
+          "outcomes": [
+            124,
+            70,
+            100
+          ]
+        }
+      ],
+      "link": 0.085,
+      "shap": 0.00493,
+      "shap_by_class": [
+        0.00338,
+        0.00522,
+        0.00394
+      ],
+      "dropout_direction": 0.1984,
+      "permutation_f1": 0.00023,
+      "permutation_accuracy": 0.00045
+    },
+    {
+      "name": "Curricular units 2nd sem (credited)",
+      "group": "Sem-2",
+      "kind": "count",
+      "distinct": 19,
+      "range": [
+        0.0,
+        0.0,
+        0.54,
+        19.0
+      ],
+      "parts": [
+        {
+          "label": "None",
+          "n": 3894,
+          "outcomes": [
+            1264,
+            711,
+            1919
+          ]
+        },
+        {
+          "label": "1 or more",
+          "n": 530,
+          "outcomes": [
+            157,
+            83,
+            290
+          ]
+        }
+      ],
+      "link": 0.0358,
+      "shap": 0.00902,
+      "shap_by_class": [
+        0.01218,
+        0.00828,
+        0.00417
+      ],
+      "dropout_direction": 0.5294,
+      "permutation_f1": -0.00125,
+      "permutation_accuracy": -0.00276
+    },
+    {
+      "name": "Curricular units 2nd sem (enrolled)",
+      "group": "Sem-2",
+      "kind": "count",
+      "distinct": 22,
+      "range": [
+        0.0,
+        6.0,
+        6.23,
+        23.0
+      ],
+      "parts": [
+        {
+          "label": "Took no subjects",
+          "n": 180,
+          "outcomes": [
+            77,
+            28,
+            75
+          ]
+        },
+        {
+          "label": "Took 1 to 5",
+          "n": 1082,
+          "outcomes": [
+            478,
+            268,
+            336
+          ]
+        },
+        {
+          "label": "Took 6",
+          "n": 1913,
+          "outcomes": [
+            602,
+            317,
+            994
+          ]
+        },
+        {
+          "label": "Took 7",
+          "n": 304,
+          "outcomes": [
+            99,
+            80,
+            125
+          ]
+        },
+        {
+          "label": "Took 8 or more",
+          "n": 945,
+          "outcomes": [
+            165,
+            101,
+            679
+          ]
+        }
+      ],
+      "link": 0.2034,
+      "shap": 0.048,
+      "shap_by_class": [
+        0.0498,
+        0.01864,
+        0.04762
+      ],
+      "dropout_direction": 0.9036,
+      "permutation_f1": 0.0244,
+      "permutation_accuracy": 0.02123
+    },
+    {
+      "name": "Curricular units 2nd sem (evaluations)",
+      "group": "Sem-2",
+      "kind": "count",
+      "distinct": 30,
+      "range": [
+        0.0,
+        8.0,
+        8.06,
+        33.0
+      ],
+      "parts": [
+        {
+          "label": "No exams",
+          "n": 401,
+          "outcomes": [
+            297,
+            29,
+            75
+          ]
+        },
+        {
+          "label": "1 to 5 exams",
+          "n": 307,
+          "outcomes": [
+            177,
+            23,
+            107
+          ]
+        },
+        {
+          "label": "6 or 7 exams",
+          "n": 1177,
+          "outcomes": [
+            250,
+            143,
+            784
+          ]
+        },
+        {
+          "label": "8 to 10 exams",
+          "n": 1603,
+          "outcomes": [
+            359,
+            339,
+            905
+          ]
+        },
+        {
+          "label": "11 or more",
+          "n": 936,
+          "outcomes": [
+            338,
+            260,
+            338
+          ]
+        }
+      ],
+      "link": 0.2834,
+      "shap": 0.04633,
+      "shap_by_class": [
+        0.02441,
+        0.06722,
+        0.04604
+      ],
+      "dropout_direction": -0.8728,
+      "permutation_f1": 0.02073,
+      "permutation_accuracy": 0.01998
+    },
+    {
+      "name": "Curricular units 2nd sem (approved)",
+      "group": "Sem-2",
+      "kind": "count",
+      "distinct": 20,
+      "range": [
+        0.0,
+        5.0,
+        4.44,
+        20.0
+      ],
+      "parts": [
+        {
+          "label": "Passed nothing",
+          "n": 870,
+          "outcomes": [
+            727,
+            68,
+            75
+          ]
+        },
+        {
+          "label": "Passed 1 or 2",
+          "n": 312,
+          "outcomes": [
+            202,
+            105,
+            5
+          ]
+        },
+        {
+          "label": "Passed 3 or 4",
+          "n": 699,
+          "outcomes": [
+            239,
+            284,
+            176
+          ]
+        },
+        {
+          "label": "Passed 5",
+          "n": 726,
+          "outcomes": [
+            119,
+            157,
+            450
+          ]
+        },
+        {
+          "label": "Passed 6",
+          "n": 965,
+          "outcomes": [
+            64,
+            98,
+            803
+          ]
+        },
+        {
+          "label": "Passed 7 or more",
+          "n": 852,
+          "outcomes": [
+            70,
+            82,
+            700
+          ]
+        }
+      ],
+      "link": 0.5347,
+      "shap": 0.20104,
+      "shap_by_class": [
+        0.17281,
+        0.08161,
+        0.21602
+      ],
+      "dropout_direction": -0.9595,
+      "permutation_f1": 0.20272,
+      "permutation_accuracy": 0.22751
+    },
+    {
+      "name": "Curricular units 2nd sem (grade)",
+      "group": "Sem-2",
+      "kind": "grade20",
+      "distinct": 786,
+      "range": [
+        0.0,
+        12.2,
+        10.23,
+        18.57
+      ],
+      "parts": [
+        {
+          "label": "No grade (passed nothing)",
+          "n": 870,
+          "outcomes": [
+            727,
+            68,
+            75
+          ]
+        },
+        {
+          "label": "Below 11.5",
+          "n": 658,
+          "outcomes": [
+            260,
+            221,
+            177
+          ]
+        },
+        {
+          "label": "11.5 to 12.5",
+          "n": 919,
+          "outcomes": [
+            190,
+            223,
+            506
+          ]
+        },
+        {
+          "label": "12.5 to 13.5",
+          "n": 945,
+          "outcomes": [
+            130,
+            174,
+            641
+          ]
+        },
+        {
+          "label": "13.5 or more",
+          "n": 1032,
+          "outcomes": [
+            114,
+            108,
+            810
+          ]
+        }
+      ],
+      "link": 0.4511,
+      "shap": 0.02989,
+      "shap_by_class": [
+        0.03887,
+        0.02398,
+        0.01678
+      ],
+      "dropout_direction": -0.9133,
+      "permutation_f1": 0.00939,
+      "permutation_accuracy": 0.00909
+    },
+    {
+      "name": "Curricular units 2nd sem (without evaluations)",
+      "group": "Sem-2",
+      "kind": "count",
+      "distinct": 10,
+      "range": [
+        0.0,
+        0.0,
+        0.15,
+        12.0
+      ],
+      "parts": [
+        {
+          "label": "None",
+          "n": 4142,
+          "outcomes": [
+            1298,
+            726,
+            2118
+          ]
+        },
+        {
+          "label": "1 or more",
+          "n": 282,
+          "outcomes": [
+            123,
+            68,
+            91
+          ]
+        }
+      ],
+      "link": 0.0922,
+      "shap": 0.00435,
+      "shap_by_class": [
+        0.0018,
+        0.00469,
+        0.00488
+      ],
+      "dropout_direction": -0.0241,
+      "permutation_f1": 0.00011,
+      "permutation_accuracy": 0.0011
+    },
+    {
+      "name": "Previous qualification",
+      "group": "Prior edu.",
+      "kind": "nominal",
+      "distinct": 17,
+      "range": null,
+      "parts": [
+        {
+          "label": "Finished school (12 years)",
+          "n": 3717,
+          "outcomes": [
+            1078,
+            698,
+            1941
+          ]
+        },
+        {
+          "label": "Technical course",
+          "n": 219,
+          "outcomes": [
+            69,
+            55,
+            95
+          ]
+        },
+        {
+          "label": "9 to 11 years of school",
+          "n": 162,
+          "outcomes": [
+            104,
+            13,
+            45
+          ]
+        },
+        {
+          "label": "University degree",
+          "n": 126,
+          "outcomes": [
+            75,
+            4,
+            47
+          ]
+        },
+        {
+          "label": "11 years of school",
+          "n": 45,
+          "outcomes": [
+            26,
+            6,
+            13
+          ]
+        },
+        {
+          "label": "University degree (new system)",
+          "n": 40,
+          "outcomes": [
+            14,
+            6,
+            20
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 115,
+          "outcomes": [
+            55,
+            12,
+            48
+          ]
+        }
+      ],
+      "link": 0.142,
+      "shap": 0.01123,
+      "shap_by_class": [
+        0.00805,
+        0.0143,
+        0.00709
+      ],
+      "dropout_direction": null,
+      "permutation_f1": -0.00097,
+      "permutation_accuracy": -0.00105
+    },
+    {
+      "name": "Previous qualification (grade)",
+      "group": "Prior edu.",
+      "kind": "grade200",
+      "distinct": 101,
+      "range": [
+        95.0,
+        133.1,
+        132.61,
+        190.0
+      ],
+      "parts": [
+        {
+          "label": "Below 120",
+          "n": 527,
+          "outcomes": [
+            192,
+            105,
+            230
+          ]
+        },
+        {
+          "label": "120 to 130",
+          "n": 1008,
+          "outcomes": [
+            320,
+            220,
+            468
+          ]
+        },
+        {
+          "label": "130 to 140",
+          "n": 1623,
+          "outcomes": [
+            581,
+            273,
+            769
+          ]
+        },
+        {
+          "label": "140 to 150",
+          "n": 782,
+          "outcomes": [
+            203,
+            127,
+            452
+          ]
+        },
+        {
+          "label": "150 or more",
+          "n": 484,
+          "outcomes": [
+            125,
+            69,
+            290
+          ]
+        }
+      ],
+      "link": 0.0883,
+      "shap": 0.01065,
+      "shap_by_class": [
+        0.00528,
+        0.00807,
+        0.0115
+      ],
+      "dropout_direction": -0.8429,
+      "permutation_f1": -0.00149,
+      "permutation_accuracy": 0.0006
+    },
+    {
+      "name": "Admission grade",
+      "group": "Prior edu.",
+      "kind": "grade200",
+      "distinct": 620,
+      "range": [
+        95.0,
+        126.1,
+        126.98,
+        190.0
+      ],
+      "parts": [
+        {
+          "label": "Below 110",
+          "n": 416,
+          "outcomes": [
+            201,
+            83,
+            132
+          ]
+        },
+        {
+          "label": "110 to 120",
+          "n": 916,
+          "outcomes": [
+            309,
+            174,
+            433
+          ]
+        },
+        {
+          "label": "120 to 130",
+          "n": 1375,
+          "outcomes": [
+            410,
+            256,
+            709
+          ]
+        },
+        {
+          "label": "130 to 140",
+          "n": 902,
+          "outcomes": [
+            259,
+            152,
+            491
+          ]
+        },
+        {
+          "label": "140 or more",
+          "n": 815,
+          "outcomes": [
+            242,
+            129,
+            444
+          ]
+        }
+      ],
+      "link": 0.0968,
+      "shap": 0.0088,
+      "shap_by_class": [
+        0.01123,
+        0.01234,
+        0.0063
+      ],
+      "dropout_direction": 0.9264,
+      "permutation_f1": 0.0012,
+      "permutation_accuracy": 0.00176
+    },
+    {
+      "name": "Debtor",
+      "group": "Financial",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        0.0,
+        0.11,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "Owes no money",
+          "n": 3921,
+          "outcomes": [
+            1109,
+            704,
+            2108
+          ]
+        },
+        {
+          "label": "Owes money",
+          "n": 503,
+          "outcomes": [
+            312,
+            90,
+            101
+          ]
+        }
+      ],
+      "link": 0.2421,
+      "shap": 0.01571,
+      "shap_by_class": [
+        0.01283,
+        0.00844,
+        0.02059
+      ],
+      "dropout_direction": 0.5831,
+      "permutation_f1": 0.00874,
+      "permutation_accuracy": 0.01059
+    },
+    {
+      "name": "Tuition fees up to date",
+      "group": "Financial",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        1.0,
+        0.88,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "Fees not paid on time",
+          "n": 528,
+          "outcomes": [
+            457,
+            42,
+            29
+          ]
+        },
+        {
+          "label": "Fees paid on time",
+          "n": 3896,
+          "outcomes": [
+            964,
+            752,
+            2180
+          ]
+        }
+      ],
+      "link": 0.4315,
+      "shap": 0.05187,
+      "shap_by_class": [
+        0.06244,
+        0.03093,
+        0.03234
+      ],
+      "dropout_direction": -0.5669,
+      "permutation_f1": 0.03044,
+      "permutation_accuracy": 0.03308
+    },
+    {
+      "name": "Scholarship holder",
+      "group": "Financial",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        0.0,
+        0.25,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "No scholarship",
+          "n": 3325,
+          "outcomes": [
+            1287,
+            664,
+            1374
+          ]
+        },
+        {
+          "label": "Has a scholarship",
+          "n": 1099,
+          "outcomes": [
+            134,
+            130,
+            835
+          ]
+        }
+      ],
+      "link": 0.3044,
+      "shap": 0.02714,
+      "shap_by_class": [
+        0.00989,
+        0.02289,
+        0.03173
+      ],
+      "dropout_direction": -0.7305,
+      "permutation_f1": -0.00287,
+      "permutation_accuracy": -0.00015
+    },
+    {
+      "name": "Displaced",
+      "group": "Financial",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        1.0,
+        0.55,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "Studies near home",
+          "n": 1998,
+          "outcomes": [
+            752,
+            361,
+            885
+          ]
+        },
+        {
+          "label": "Studies away from home",
+          "n": 2426,
+          "outcomes": [
+            669,
+            433,
+            1324
+          ]
+        }
+      ],
+      "link": 0.1143,
+      "shap": 0.0123,
+      "shap_by_class": [
+        0.01674,
+        0.0115,
+        0.00666
+      ],
+      "dropout_direction": 0.8603,
+      "permutation_f1": -0.00065,
+      "permutation_accuracy": 0.00025
+    },
+    {
+      "name": "Gender",
+      "group": "Demographic",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        0.0,
+        0.35,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "Women",
+          "n": 2868,
+          "outcomes": [
+            720,
+            487,
+            1661
+          ]
+        },
+        {
+          "label": "Men",
+          "n": 1556,
+          "outcomes": [
+            701,
+            307,
+            548
+          ]
+        }
+      ],
+      "link": 0.2296,
+      "shap": 0.01285,
+      "shap_by_class": [
+        0.01709,
+        0.00793,
+        0.01176
+      ],
+      "dropout_direction": 0.8306,
+      "permutation_f1": -0.00319,
+      "permutation_accuracy": -0.0005
+    },
+    {
+      "name": "Age at enrollment",
+      "group": "Demographic",
+      "kind": "age",
+      "distinct": 46,
+      "range": [
+        17.0,
+        20.0,
+        23.27,
+        70.0
+      ],
+      "parts": [
+        {
+          "label": "17 to 19 years",
+          "n": 1952,
+          "outcomes": [
+            409,
+            331,
+            1212
+          ]
+        },
+        {
+          "label": "20 to 24 years",
+          "n": 1334,
+          "outcomes": [
+            381,
+            301,
+            652
+          ]
+        },
+        {
+          "label": "25 to 29 years",
+          "n": 427,
+          "outcomes": [
+            246,
+            72,
+            109
+          ]
+        },
+        {
+          "label": "30 to 39 years",
+          "n": 463,
+          "outcomes": [
+            258,
+            60,
+            145
+          ]
+        },
+        {
+          "label": "40 or older",
+          "n": 248,
+          "outcomes": [
+            127,
+            30,
+            91
+          ]
+        }
+      ],
+      "link": 0.2265,
+      "shap": 0.00963,
+      "shap_by_class": [
+        0.00995,
+        0.0073,
+        0.00491
+      ],
+      "dropout_direction": 0.7636,
+      "permutation_f1": 0.00126,
+      "permutation_accuracy": 0.00211
+    },
+    {
+      "name": "Marital status",
+      "group": "Demographic",
+      "kind": "nominal",
+      "distinct": 6,
+      "range": null,
+      "parts": [
+        {
+          "label": "Single",
+          "n": 3919,
+          "outcomes": [
+            1184,
+            720,
+            2015
+          ]
+        },
+        {
+          "label": "Married",
+          "n": 379,
+          "outcomes": [
+            179,
+            52,
+            148
+          ]
+        },
+        {
+          "label": "Divorced",
+          "n": 91,
+          "outcomes": [
+            42,
+            16,
+            33
+          ]
+        },
+        {
+          "label": "Living together",
+          "n": 25,
+          "outcomes": [
+            11,
+            3,
+            11
+          ]
+        },
+        {
+          "label": "Legally separated",
+          "n": 6,
+          "outcomes": [
+            4,
+            1,
+            1
+          ]
+        },
+        {
+          "label": "Widower",
+          "n": 4,
+          "outcomes": [
+            1,
+            2,
+            1
+          ]
+        }
+      ],
+      "link": 0.0847,
+      "shap": 0.00578,
+      "shap_by_class": [
+        0.00315,
+        0.00692,
+        0.0057
+      ],
+      "dropout_direction": null,
+      "permutation_f1": 4e-05,
+      "permutation_accuracy": 0.001
+    },
+    {
+      "name": "Nacionality",
+      "group": "Demographic",
+      "kind": "nominal",
+      "distinct": 21,
+      "range": null,
+      "parts": [
+        {
+          "label": "Portuguese",
+          "n": 4314,
+          "outcomes": [
+            1389,
+            770,
+            2155
+          ]
+        },
+        {
+          "label": "Brazilian",
+          "n": 38,
+          "outcomes": [
+            14,
+            6,
+            18
+          ]
+        },
+        {
+          "label": "S\u00e3o Tom\u00e9an",
+          "n": 14,
+          "outcomes": [
+            1,
+            5,
+            8
+          ]
+        },
+        {
+          "label": "Spanish",
+          "n": 13,
+          "outcomes": [
+            4,
+            5,
+            4
+          ]
+        },
+        {
+          "label": "Cape Verdean",
+          "n": 13,
+          "outcomes": [
+            4,
+            1,
+            8
+          ]
+        },
+        {
+          "label": "Guinean",
+          "n": 5,
+          "outcomes": [
+            1,
+            0,
+            4
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 27,
+          "outcomes": [
+            8,
+            7,
+            12
+          ]
+        }
+      ],
+      "link": 0.0399,
+      "shap": 0.00115,
+      "shap_by_class": [
+        0.00112,
+        0.00154,
+        0.00091
+      ],
+      "dropout_direction": null,
+      "permutation_f1": 0.00018,
+      "permutation_accuracy": 0.00015
+    },
+    {
+      "name": "International",
+      "group": "Demographic",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        0.0,
+        0.02,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "From Portugal",
+          "n": 4314,
+          "outcomes": [
+            1389,
+            770,
+            2155
+          ]
+        },
+        {
+          "label": "From another country",
+          "n": 110,
+          "outcomes": [
+            32,
+            24,
+            54
+          ]
+        }
+      ],
+      "link": 0.017,
+      "shap": 0.00201,
+      "shap_by_class": [
+        0.00168,
+        0.00091,
+        0.00228
+      ],
+      "dropout_direction": -0.2888,
+      "permutation_f1": -0.00156,
+      "permutation_accuracy": -0.00176
+    },
+    {
+      "name": "Educational special needs",
+      "group": "Demographic",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        0.0,
+        0.01,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "No special needs",
+          "n": 4373,
+          "outcomes": [
+            1404,
+            783,
+            2186
+          ]
+        },
+        {
+          "label": "Has special needs",
+          "n": 51,
+          "outcomes": [
+            17,
+            11,
+            23
+          ]
+        }
+      ],
+      "link": 0.012,
+      "shap": 0.00096,
+      "shap_by_class": [
+        0.00072,
+        0.00069,
+        0.00081
+      ],
+      "dropout_direction": 0.1264,
+      "permutation_f1": 0.00014,
+      "permutation_accuracy": 0.0001
+    },
+    {
+      "name": "Application mode",
+      "group": "Enrollment",
+      "kind": "nominal",
+      "distinct": 18,
+      "range": null,
+      "parts": [
+        {
+          "label": "Normal way, 1st round",
+          "n": 1708,
+          "outcomes": [
+            345,
+            300,
+            1063
+          ]
+        },
+        {
+          "label": "Normal way, 2nd round",
+          "n": 872,
+          "outcomes": [
+            256,
+            159,
+            457
+          ]
+        },
+        {
+          "label": "Entry for people over 23",
+          "n": 785,
+          "outcomes": [
+            435,
+            121,
+            229
+          ]
+        },
+        {
+          "label": "Changed course",
+          "n": 312,
+          "outcomes": [
+            115,
+            75,
+            122
+          ]
+        },
+        {
+          "label": "With a technical diploma",
+          "n": 213,
+          "outcomes": [
+            63,
+            56,
+            94
+          ]
+        },
+        {
+          "label": "Already had a degree",
+          "n": 139,
+          "outcomes": [
+            85,
+            7,
+            47
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 395,
+          "outcomes": [
+            122,
+            76,
+            197
+          ]
+        }
+      ],
+      "link": 0.2171,
+      "shap": 0.01187,
+      "shap_by_class": [
+        0.00961,
+        0.01278,
+        0.00928
+      ],
+      "dropout_direction": null,
+      "permutation_f1": -0.00349,
+      "permutation_accuracy": -0.00201
+    },
+    {
+      "name": "Application order",
+      "group": "Enrollment",
+      "kind": "order",
+      "distinct": 8,
+      "range": [
+        0.0,
+        1.0,
+        1.73,
+        9.0
+      ],
+      "parts": [
+        {
+          "label": "First choice",
+          "n": 3027,
+          "outcomes": [
+            1053,
+            565,
+            1409
+          ]
+        },
+        {
+          "label": "Second choice",
+          "n": 547,
+          "outcomes": [
+            150,
+            96,
+            301
+          ]
+        },
+        {
+          "label": "Third choice",
+          "n": 309,
+          "outcomes": [
+            76,
+            60,
+            173
+          ]
+        },
+        {
+          "label": "Fourth or later",
+          "n": 541,
+          "outcomes": [
+            142,
+            73,
+            326
+          ]
+        }
+      ],
+      "link": 0.0771,
+      "shap": 0.01563,
+      "shap_by_class": [
+        0.01563,
+        0.02145,
+        0.00834
+      ],
+      "dropout_direction": 0.8117,
+      "permutation_f1": -0.00011,
+      "permutation_accuracy": -0.0004
+    },
+    {
+      "name": "Course",
+      "group": "Enrollment",
+      "kind": "nominal",
+      "distinct": 17,
+      "range": null,
+      "parts": [
+        {
+          "label": "Nursing",
+          "n": 766,
+          "outcomes": [
+            118,
+            100,
+            548
+          ]
+        },
+        {
+          "label": "Management",
+          "n": 380,
+          "outcomes": [
+            134,
+            108,
+            138
+          ]
+        },
+        {
+          "label": "Social Service",
+          "n": 355,
+          "outcomes": [
+            65,
+            42,
+            248
+          ]
+        },
+        {
+          "label": "Veterinary Nursing",
+          "n": 337,
+          "outcomes": [
+            90,
+            75,
+            172
+          ]
+        },
+        {
+          "label": "Journalism and Communication",
+          "n": 331,
+          "outcomes": [
+            101,
+            34,
+            196
+          ]
+        },
+        {
+          "label": "Advertising and Marketing Management",
+          "n": 268,
+          "outcomes": [
+            95,
+            48,
+            125
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 1987,
+          "outcomes": [
+            818,
+            387,
+            782
+          ]
+        }
+      ],
+      "link": 0.2035,
+      "shap": 0.0446,
+      "shap_by_class": [
+        0.03162,
+        0.04178,
+        0.03757
+      ],
+      "dropout_direction": null,
+      "permutation_f1": 0.00256,
+      "permutation_accuracy": 0.01124
+    },
+    {
+      "name": "Daytime/evening attendance",
+      "group": "Enrollment",
+      "kind": "binary",
+      "distinct": 2,
+      "range": [
+        0.0,
+        1.0,
+        0.89,
+        1.0
+      ],
+      "parts": [
+        {
+          "label": "Evening classes",
+          "n": 483,
+          "outcomes": [
+            207,
+            75,
+            201
+          ]
+        },
+        {
+          "label": "Daytime classes",
+          "n": 3941,
+          "outcomes": [
+            1214,
+            719,
+            2008
+          ]
+        }
+      ],
+      "link": 0.0806,
+      "shap": 0.0039,
+      "shap_by_class": [
+        0.00335,
+        0.00574,
+        0.00288
+      ],
+      "dropout_direction": 0.5418,
+      "permutation_f1": -0.00288,
+      "permutation_accuracy": -0.00276
+    },
+    {
+      "name": "Mother's qualification",
+      "group": "Family",
+      "kind": "nominal",
+      "distinct": 29,
+      "range": null,
+      "parts": [
+        {
+          "label": "Finished school (12 years)",
+          "n": 1069,
+          "outcomes": [
+            300,
+            204,
+            565
+          ]
+        },
+        {
+          "label": "4 to 5 years of school",
+          "n": 1009,
+          "outcomes": [
+            383,
+            169,
+            457
+          ]
+        },
+        {
+          "label": "9 to 11 years of school",
+          "n": 953,
+          "outcomes": [
+            271,
+            176,
+            506
+          ]
+        },
+        {
+          "label": "6 to 8 years of school",
+          "n": 562,
+          "outcomes": [
+            140,
+            91,
+            331
+          ]
+        },
+        {
+          "label": "University degree",
+          "n": 438,
+          "outcomes": [
+            139,
+            101,
+            198
+          ]
+        },
+        {
+          "label": "Unknown",
+          "n": 130,
+          "outcomes": [
+            96,
+            3,
+            31
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 263,
+          "outcomes": [
+            92,
+            50,
+            121
+          ]
+        }
+      ],
+      "link": 0.1366,
+      "shap": 0.01672,
+      "shap_by_class": [
+        0.02129,
+        0.02095,
+        0.00741
+      ],
+      "dropout_direction": null,
+      "permutation_f1": 0.00533,
+      "permutation_accuracy": 0.00306
+    },
+    {
+      "name": "Father's qualification",
+      "group": "Family",
+      "kind": "nominal",
+      "distinct": 34,
+      "range": null,
+      "parts": [
+        {
+          "label": "4 to 5 years of school",
+          "n": 1209,
+          "outcomes": [
+            432,
+            199,
+            578
+          ]
+        },
+        {
+          "label": "9 to 11 years of school",
+          "n": 968,
+          "outcomes": [
+            264,
+            183,
+            521
+          ]
+        },
+        {
+          "label": "Finished school (12 years)",
+          "n": 904,
+          "outcomes": [
+            281,
+            172,
+            451
+          ]
+        },
+        {
+          "label": "6 to 8 years of school",
+          "n": 702,
+          "outcomes": [
+            167,
+            127,
+            408
+          ]
+        },
+        {
+          "label": "University degree",
+          "n": 282,
+          "outcomes": [
+            90,
+            62,
+            130
+          ]
+        },
+        {
+          "label": "Unknown",
+          "n": 112,
+          "outcomes": [
+            81,
+            3,
+            28
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 247,
+          "outcomes": [
+            106,
+            48,
+            93
+          ]
+        }
+      ],
+      "link": 0.1295,
+      "shap": 0.01133,
+      "shap_by_class": [
+        0.00755,
+        0.01136,
+        0.01029
+      ],
+      "dropout_direction": null,
+      "permutation_f1": -0.0017,
+      "permutation_accuracy": 0.00075
+    },
+    {
+      "name": "Mother's occupation",
+      "group": "Family",
+      "kind": "nominal",
+      "distinct": 32,
+      "range": null,
+      "parts": [
+        {
+          "label": "Simple manual work",
+          "n": 1577,
+          "outcomes": [
+            490,
+            264,
+            823
+          ]
+        },
+        {
+          "label": "Office work",
+          "n": 817,
+          "outcomes": [
+            248,
+            147,
+            422
+          ]
+        },
+        {
+          "label": "Services and sales",
+          "n": 530,
+          "outcomes": [
+            156,
+            94,
+            280
+          ]
+        },
+        {
+          "label": "Technicians",
+          "n": 351,
+          "outcomes": [
+            95,
+            79,
+            177
+          ]
+        },
+        {
+          "label": "Specialists and teachers",
+          "n": 318,
+          "outcomes": [
+            102,
+            78,
+            138
+          ]
+        },
+        {
+          "label": "Skilled trades, building",
+          "n": 272,
+          "outcomes": [
+            80,
+            48,
+            144
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 559,
+          "outcomes": [
+            250,
+            84,
+            225
+          ]
+        }
+      ],
+      "link": 0.0864,
+      "shap": 0.01971,
+      "shap_by_class": [
+        0.0176,
+        0.02476,
+        0.013
+      ],
+      "dropout_direction": null,
+      "permutation_f1": -0.00754,
+      "permutation_accuracy": -0.00457
+    },
+    {
+      "name": "Father's occupation",
+      "group": "Family",
+      "kind": "nominal",
+      "distinct": 46,
+      "range": null,
+      "parts": [
+        {
+          "label": "Simple manual work",
+          "n": 1010,
+          "outcomes": [
+            323,
+            163,
+            524
+          ]
+        },
+        {
+          "label": "Skilled trades, building",
+          "n": 666,
+          "outcomes": [
+            184,
+            111,
+            371
+          ]
+        },
+        {
+          "label": "Services and sales",
+          "n": 516,
+          "outcomes": [
+            148,
+            107,
+            261
+          ]
+        },
+        {
+          "label": "Office work",
+          "n": 386,
+          "outcomes": [
+            139,
+            74,
+            173
+          ]
+        },
+        {
+          "label": "Technicians",
+          "n": 384,
+          "outcomes": [
+            114,
+            63,
+            207
+          ]
+        },
+        {
+          "label": "Machine operators",
+          "n": 318,
+          "outcomes": [
+            94,
+            55,
+            169
+          ]
+        },
+        {
+          "label": "All others",
+          "n": 1144,
+          "outcomes": [
+            419,
+            221,
+            504
+          ]
+        }
+      ],
+      "link": 0.0675,
+      "shap": 0.02154,
+      "shap_by_class": [
+        0.02079,
+        0.02237,
+        0.01728
+      ],
+      "dropout_direction": null,
+      "permutation_f1": 0.00098,
+      "permutation_accuracy": -0.0001
+    },
+    {
+      "name": "Unemployment rate",
+      "group": "Macro-econ.",
+      "kind": "rate",
+      "distinct": 10,
+      "range": [
+        7.6,
+        11.1,
+        11.57,
+        16.2
+      ],
+      "parts": [
+        {
+          "label": "Below 10%",
+          "n": 1472,
+          "outcomes": [
+            478,
+            305,
+            689
+          ]
+        },
+        {
+          "label": "10% to 13%",
+          "n": 1803,
+          "outcomes": [
+            547,
+            310,
+            946
+          ]
+        },
+        {
+          "label": "Above 13%",
+          "n": 1149,
+          "outcomes": [
+            396,
+            179,
+            574
+          ]
+        }
+      ],
+      "link": 0.0469,
+      "shap": 0.02274,
+      "shap_by_class": [
+        0.02989,
+        0.02861,
+        0.00665
+      ],
+      "dropout_direction": 0.9649,
+      "permutation_f1": 0.00483,
+      "permutation_accuracy": 0.00547
+    },
+    {
+      "name": "Inflation rate",
+      "group": "Macro-econ.",
+      "kind": "rate",
+      "distinct": 9,
+      "range": [
+        -0.8,
+        1.4,
+        1.23,
+        3.7
+      ],
+      "parts": [
+        {
+          "label": "Prices fell",
+          "n": 923,
+          "outcomes": [
+            292,
+            173,
+            458
+          ]
+        },
+        {
+          "label": "Rose up to 2%",
+          "n": 2114,
+          "outcomes": [
+            647,
+            370,
+            1097
+          ]
+        },
+        {
+          "label": "Rose more than 2%",
+          "n": 1387,
+          "outcomes": [
+            482,
+            251,
+            654
+          ]
+        }
+      ],
+      "link": 0.0318,
+      "shap": 0.0058,
+      "shap_by_class": [
+        0.00258,
+        0.00566,
+        0.00605
+      ],
+      "dropout_direction": 0.1776,
+      "permutation_f1": -0.00061,
+      "permutation_accuracy": 0.00141
+    },
+    {
+      "name": "GDP",
+      "group": "Macro-econ.",
+      "kind": "rate",
+      "distinct": 10,
+      "range": [
+        -4.06,
+        0.32,
+        0.0,
+        3.51
+      ],
+      "parts": [
+        {
+          "label": "Economy shrank",
+          "n": 1711,
+          "outcomes": [
+            593,
+            287,
+            831
+          ]
+        },
+        {
+          "label": "Grew up to 1%",
+          "n": 961,
+          "outcomes": [
+            320,
+            183,
+            458
+          ]
+        },
+        {
+          "label": "Grew more than 1%",
+          "n": 1752,
+          "outcomes": [
+            508,
+            324,
+            920
+          ]
+        }
+      ],
+      "link": 0.0417,
+      "shap": 0.00865,
+      "shap_by_class": [
+        0.00742,
+        0.00938,
+        0.00737
+      ],
+      "dropout_direction": 0.6793,
+      "permutation_f1": -0.00527,
+      "permutation_accuracy": -0.00356
+    }
+  ],
+  "explanations": {
+    "model": "SG-FusionNet",
+    "method": "Expected Gradients (SHAP values of the probabilities), the same code as POST /predict",
+    "students": 664,
+    "background_rows": 100,
+    "path_steps": 16,
+    "base_values": [
+      0.3121,
+      0.22,
+      0.4678
+    ],
+    "answers": [
+      191,
+      141,
+      332
+    ],
+    "groups": [
+      {
+        "short": "Sem-1",
+        "shap": 0.08151,
+        "strongest_for": 0.0813,
+        "mean_by_answer": [
+          0.05184,
+          0.07861,
+          0.07896
+        ],
+        "permutation_f1": 0.06911,
+        "permutation_accuracy": 0.09021
+      },
+      {
+        "short": "Sem-2",
+        "shap": 0.19036,
+        "strongest_for": 0.7455,
+        "mean_by_answer": [
+          0.26331,
+          0.17305,
+          0.13285
+        ],
+        "permutation_f1": 0.20939,
+        "permutation_accuracy": 0.23032
+      },
+      {
+        "short": "Prior edu.",
+        "shap": 0.01993,
+        "strongest_for": 0.0015,
+        "mean_by_answer": [
+          -9e-05,
+          0.01403,
+          0.00191
+        ],
+        "permutation_f1": 0.00044,
+        "permutation_accuracy": 5e-05
+      },
+      {
+        "short": "Financial",
+        "shap": 0.06916,
+        "strongest_for": 0.0768,
+        "mean_by_answer": [
+          0.09134,
+          0.05894,
+          0.03147
+        ],
+        "permutation_f1": 0.05085,
+        "permutation_accuracy": 0.05703
+      },
+      {
+        "short": "Demographic",
+        "shap": 0.02073,
+        "strongest_for": 0.003,
+        "mean_by_answer": [
+          0.01678,
+          0.00655,
+          0.00383
+        ],
+        "permutation_f1": 0.00489,
+        "permutation_accuracy": 0.00562
+      },
+      {
+        "short": "Enrollment",
+        "shap": 0.04876,
+        "strongest_for": 0.0633,
+        "mean_by_answer": [
+          0.01764,
+          0.01368,
+          -0.00116
+        ],
+        "permutation_f1": -0.00311,
+        "permutation_accuracy": 0.00507
+      },
+      {
+        "short": "Family",
+        "shap": 0.03904,
+        "strongest_for": 0.0271,
+        "mean_by_answer": [
+          0.01328,
+          0.02972,
+          -0.00049
+        ],
+        "permutation_f1": 0.01349,
+        "permutation_accuracy": 0.0126
+      },
+      {
+        "short": "Macro-econ.",
+        "shap": 0.0259,
+        "strongest_for": 0.0015,
+        "mean_by_answer": [
+          0.00536,
+          0.00651,
+          -0.00192
+        ],
+        "permutation_f1": -0.00282,
+        "permutation_accuracy": 0.00181
+      }
+    ],
+    "adds_up": {
+      "mean": 0.00063,
+      "largest": 0.01113,
+      "students_within_one_point": 0.9985
+    },
+    "deletion": {
+      "groups_removed": 3,
+      "chance_before": 0.7059,
+      "strongest": 0.369,
+      "random": 0.1496,
+      "weakest": -0.0273,
+      "random_draws": 10,
+      "strongest_beats_random": 0.9985
+    },
+    "stability": {
+      "correlation": 0.9938,
+      "same_strongest_group": 0.9593
+    },
+    "agreement": {
+      "permutation_repeats": 30,
+      "macro_f1": 0.7134,
+      "accuracy": 0.7636,
+      "rank_correlation_permutation": 0.6131,
+      "rank_correlation_lab4_gradientshap": 0.9995
+    }
+  }
+}

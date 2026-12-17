@@ -6,7 +6,7 @@ import { campus, photo } from './art.js';
 import { OUTCOME, outcomeIcon } from './kit.js';
 
 const ANSWERS = {
-  Dropout: { photo: 'leaving', alt: 'A person with a backpack, seen from behind, on a street', say: 'Leaves university without finishing.' },
+  Dropout: { photo: 'leaving', alt: 'A person with a backpack, seen from behind, on a street', say: 'Leaves the course without finishing.' },
   Enrolled: { photo: 'studying', alt: 'A student behind an open book, next to a pile of books', say: 'Needs more time to finish.' },
   Graduate: { photo: 'graduates', alt: 'Graduates in gowns, seen from behind', say: 'Finishes the course on time.' },
 };
@@ -28,8 +28,10 @@ export default {
         h('div', h('span.pic', outcomeIcon(c, 20)), h('div', h('h3', OUTCOME[c].label), h('p', ANSWERS[c].say)))))),
       h('nav.ez-learn', { 'aria-label': 'Learn more' },
         h('span', 'Want to know more?'),
-        h('a', { href: '#/architecture' }, 'How it works'),
-        h('a', { href: '#/benchmarks' }, 'How good is it?'),
-        h('a', { href: '#/stress' }, 'Try to break it')));
+        h('a', { href: '#/overview' }, 'Overview'),
+        h('a', { href: '#/data' }, 'The data'),
+        h('a', { href: '#/features' }, 'The features'),
+        h('a', { href: '#/explain' }, 'Explainable AI'),
+        h('a', { href: '#/benchmarks' }, 'How good is it?')));
   },
 };

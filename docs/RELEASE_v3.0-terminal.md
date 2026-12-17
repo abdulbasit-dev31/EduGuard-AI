@@ -11,8 +11,9 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 | Inference library used by the server | `src/inference.py` (`ModelRegistry`, five predictors, audit map), `src/explainability.py` (`expected_gradients`) |
 | Validation of raw input and CSV files | `src/input_validation.py`, `configs/uci697_codebook.json`, `saved_models/preprocessors/input_profile.json` |
 | Benchmark data for the Benchmarks screen | `src/export_dashboard.py` → `experiments/dashboard/benchmarks.json`, `samples/demo_students.json` |
+| Dataset, feature and explanation analysis | `src/dataset_analysis.py` → `experiments/dashboard/dataset.json`, served by `GET /dataset`; recounted in `tests/test_dataset_analysis.py` |
 | Stress-test files | `src/make_stress_samples.py` → `samples/stress_tests/` |
-| Tests | `pytest.ini`, `tests/` (116 tests) |
+| Tests | `pytest.ini`, `tests/` (144 tests) |
 | Live deployment (Vercel) | `src/numpy_runtime.py` (the same models without PyTorch), `requirements.txt` (web app only), `requirements-full.txt` (everything), `.python-version`, `vercel.json`, `tests/test_numpy_runtime.py` |
 | Documents | `README.md` (portfolio), `Final_Project_Report.pdf` / `.docx`, `docs/VIVA_GUIDE_FINAL.md`, `docs/figures/system_architecture.svg`, `docs/screenshots/` |
 
@@ -28,10 +29,17 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 
 The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch made the function 5.4 GB, and the limit is 500 MB. The server now has two engines that read the same stored files. PyTorch is used wherever it is installed (every reported number comes from it). The NumPy engine in `src/numpy_runtime.py` is used on Vercel; the deployed function is about 95 MB. On all 664 test students both engines predict the same class with all five models; `tests/test_numpy_runtime.py` holds the checks. `/health` reports the `engine`, and screen 08 shows it in the Expert view.
 
+### Overview, the data, the features, Explainable AI
+
+- **Four new pages** under *About the project* (`app/static/js/easy/overview.js`, `data.js`, `features.js`, `explain.js`). Each fits a laptop screen; the Expert view adds the full tables.
+- **Every number is worked out from the real file** by `src/dataset_analysis.py` and counted a second time, with other code, in `tests/test_dataset_analysis.py`. Two runs of the analysis gave identical numbers.
+- **The explanations were tested** on all 664 test students: they add up to the answer (largest gap 1.1 points), hiding the three strongest groups lowers the answer by 36.9 points against 15.0 for three random groups, and another background sample names the same strongest group for 95.9 %.
+- **Corrected:** the app said a dropout "leaves university". In this dataset a student who moves to another course or university counts too, so it now says "leaves the course without finishing".
+
 ### Smaller, with pictures
 
 - **A start page** (`app/static/js/easy/home.js`) with one question, two buttons, a drawing of the COMSATS Attock Computer Science department and a photo for each of the three answers.
-- **Every easy page fits a laptop screen without scrolling** (checked at 1536 × 690, 1366 × 620 and 1280 × 600 inside the browser, and with big text). The menu shows four pages; the other five are folded under *Learn more*.
+- **Every easy page fits a laptop screen without scrolling** (checked at 1536 × 690, 1366 × 620 and 1280 × 600 inside the browser, and with big text). The menu shows the start page and the three tools; the rest is folded under *About the project* and *Learn more*.
 - **Faces instead of codes.** Six example students have an invented name and a drawn face that looks sad, calm or happy with the answer. The five models are small robots. All drawings are SVG (`app/static/js/easy/art.js`).
 - **Three reasons instead of five.** The SHAP effects of the 36 fields are added up per group (they are additive, so nothing is lost); *Semester 2: passed 0 of 7 subjects* replaces a list of column names. The expert screen still shows every field.
 - **Plainer words.** *Enrolled* is called *Still studying* and *units* are *subjects*; the official terms appear when you point at them.
@@ -56,7 +64,7 @@ The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch ma
 Run these from the project root; all must pass.
 
 ```bash
-python -m pytest                     # 116 passed
+python -m pytest                     # 144 passed
 python src/inference.py --model all --no-explain   # five predictions, "Decoupling check passed"
 python app/run.py                    # opens the app; 08 System shows 5 models, load_count 1
 ```
@@ -87,7 +95,7 @@ git add app/static/ docs/figures/ docs/screenshots/
 git commit -m "ui: eight-screen demo app with live SHAP, compare, batch, benchmarks and stress test"
 
 # Member C: evidence and documents
-git add src/export_dashboard.py src/make_stress_samples.py experiments/dashboard/ samples/ \
+git add src/export_dashboard.py src/dataset_analysis.py src/make_stress_samples.py experiments/dashboard/ samples/ \
         README.md Final_Project_Report.pdf Final_Project_Report.docx docs/VIVA_GUIDE_FINAL.md \
         docs/RELEASE_v3.0-terminal.md EduGuard_AI_Lab4_Colab.ipynb
 git commit -m "docs: benchmark export, stress files, final report, portfolio README and viva guide"

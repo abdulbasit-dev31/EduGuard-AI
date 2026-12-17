@@ -24,6 +24,15 @@ The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A)
 | `7` | **Try to break it**: 24 broken inputs in one click | Stress test |
 | `8` | **Behind the scenes**: the trip of one request, and a speed test | System & API |
 
+Four more pages, under *About the project* in the menu, explain the project itself. They are the same page in both views; the Expert view adds the full tables below.
+
+| Page | What it answers |
+| --- | --- |
+| **Overview** | The whole project on one screen: the problem (32 of 100 students left), the idea, and the five steps from the data to the reasons |
+| **The data** | Who the 4,424 students are, what happened to them, how they were shared out (learning, practice test, final exam), and whether the data is clean |
+| **The features** | All 36 details in their 8 groups: choose one and see what happened to the students with each value, and how much our AI uses it |
+| **Explainable AI** | The reasons for one student, from the average answer to this student's answer, plus three checks of the reasons and one warning |
+
 | Lab Terminal feature | Where to see it (Expert view names) |
 | --- | --- |
 | **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file; the Easy version has a ready demo class of 20 invented students. |
@@ -49,7 +58,7 @@ python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-full.txt
 python app/run.py                 # opens http://127.0.0.1:8000
-python -m pytest                  # 116 tests: API, stress files, inference parity, decoupling, NumPy engine = PyTorch
+python -m pytest                  # 144 tests: API, dataset numbers, stress files, inference parity, decoupling, NumPy engine = PyTorch
 ```
 
 `requirements-full.txt` is everything (PyTorch, training, reports, tests). `requirements.txt` is only what the web app needs; it is the file Vercel installs (see *Live deployment* below).
@@ -69,6 +78,25 @@ Keyboard: `0` opens the start page, `1` to `8` switch screens, `D` switches Easy
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
 - **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
 - **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the four photos are stored in the app, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
+
+### The dataset, the features and the explanations, checked
+
+`src/dataset_analysis.py` works out every number on the four *About the project* pages and writes `experiments/dashboard/dataset.json`. `tests/test_dataset_analysis.py` counts them again from the raw CSV with plain Python, so one mistake cannot hide in both places.
+
+**Data.** 4,424 students from the Polytechnic Institute of Portalegre (Portugal), 17 courses, enrolled from 2008/09 to 2018/19: 1,421 Dropout, 794 Enrolled, 2,209 Graduate. No empty cell, no repeated row, nobody passed more units than they took, and no student is in two splits. One weak point: 180 students, all from the course *Animation and Multimedia Design*, have only zeros in their twelve study fields. In this dataset *Dropout* also covers students who moved to another course or university.
+
+**Features.** The strongest links with the outcome (Cramér's V) are units passed in semester 2 (0.53) and semester 1 (0.48), the semester 2 grade (0.45) and fees paid on time (0.43). Of the 870 students who passed nothing in semester 2, 84 of 100 dropped out; of those who passed six units, 7 of 100. With unpaid fees it is 87 of 100, with paid fees 25.
+
+**Explanations.** Measured on all 664 test students with the same SHAP code that answers `/predict`:
+
+| Check | Question | Result |
+| --- | --- | --- |
+| Completeness | Do the average answer and all the reasons add up to the model's answer? | mean gap 0.0006, largest 0.011 |
+| Faithfulness | Does the answer change when the three strongest of the 8 groups are hidden? | −36.9 points; three random groups −15.0; the three weakest +2.7 |
+| Stability | Does another background sample give the same reasons? | correlation 0.994; same strongest group for 95.9 % |
+| Second method | Does permutation importance agree? | the same top three groups: semester 2, semester 1, finance; rank correlation over all 36 features 0.61 |
+
+Semester 2 is the strongest reason for 75 of 100 test students. A reason shows what the model looked at; it does not prove why a student left.
 
 ### Live deployment (Vercel)
 
@@ -175,6 +203,7 @@ Attention is the component that matters most for Macro-F1. The dense branch and 
 | GET | `/models` | the five models: parameters, file, SHA-256, verified, preprocessing parity, test metrics |
 | GET | `/schema` | the 36 fields: type, allowed values, training range, semantic group |
 | GET | `/benchmarks` | every number on the Benchmarks and Ablation screens (built offline by `src/export_dashboard.py`) |
+| GET | `/dataset` | the dataset, its 36 features and the checked explanations (built offline by `src/dataset_analysis.py`) |
 | GET | `/samples` · `/stress` · `/template.csv` | demo students, stress-test files, an empty CSV template (`/class_demo.csv` is the demo class) |
 | GET | `/audit` | where each model block, the loss, preprocessing and weight loading live in `src/` (file and line) |
 | POST | `/predict` | one model on one record: class, probabilities, confidence flag, latency, SHAP |
@@ -219,6 +248,8 @@ Every failure has the same shape, so the page can show it as a message instead o
 | ![Check a student](docs/screenshots/01_predict.png) **1. Check a student**: the answer, how sure it is, why, and what really happened | ![Ask 5 AIs](docs/screenshots/02_compare.png) **2. Ask 5 AIs**: a split vote, with how often such a vote was right in the past |
 | ![Check a class](docs/screenshots/03_batch.png) **3. Check a class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: the test result as 100 people, next to the four other models |
 | ![Parts of the AI](docs/screenshots/05_ablation.png) **5. Parts of the AI**: the model without its attention part | ![How it works](docs/screenshots/06_architecture.png) **6. How it works**: the live mix of the two branches for one student |
+| ![Overview](docs/screenshots/09_overview.png) **Overview**: the project in one minute | ![The data](docs/screenshots/10_data.png) **The data**: who the students are and what happened to them |
+| ![The features](docs/screenshots/11_features.png) **The features**: units passed in semester 2 against the result | ![Explainable AI](docs/screenshots/12_explain.png) **Explainable AI**: the reasons for one student, added up |
 | ![Try to break it](docs/screenshots/07_stress.png) **7. Try to break it**: 24 of 24 bad inputs handled | ![Behind the scenes](docs/screenshots/08_system.png) **8. Behind the scenes**: one request followed from the screen to the model and back |
 
 The screenshots show the default *Easy* view at 1440 × 720; press `D` in the app for the *Expert* view.
@@ -230,10 +261,10 @@ The screenshots show the default *Easy* view at 1440 × 720; press `D` in the ap
 | `configs/` | `config.yaml` (split, training protocol, SG-FusionNet settings), `uci697_codebook.json` (labels for every coded value) |
 | `src/` | data pipeline, baselines, SG-FusionNet, loss, training, tuning, ablation, evaluation, explainability, **inference**, input validation, `numpy_runtime.py` (PyTorch-free engine for the deployment) |
 | `saved_models/` | `proposed/best_model.pt` (served), `proposed/lab4_model.pt` (the network as submitted for Lab 4), `baselines/*.pt`, 25 ablation checkpoints, the final model with five seeds (`ablations/F_distilled_*`), `preprocessors/`, `weights_manifest.json` (bytes, SHA-256, provenance) |
-| `experiments/` | every result table (`lab3_*`, `lab4_*`, `final_*`), figures, logs, `dashboard/benchmarks.json` |
+| `experiments/` | every result table (`lab3_*`, `lab4_*`, `final_*`), figures, logs, `dashboard/benchmarks.json` and `dashboard/dataset.json` |
 | `app/` | `main.py` (FastAPI), `run.py` (launcher), `static/` (HTML, CSS, JavaScript, SVG) |
 | `samples/` | `unseen_student.json`, `unseen_students.csv`, `demo_students.json`, `class_demo_students.csv` (20 invented students), `stress_tests/` |
-| `tests/` | `test_api.py`, `test_inference.py`, `test_numpy_runtime.py` (NumPy engine against PyTorch) |
+| `tests/` | `test_api.py`, `test_inference.py`, `test_numpy_runtime.py` (NumPy engine against PyTorch), `test_dataset_analysis.py` (dataset numbers recounted from the raw file) |
 | `docs/` | viva guides, release notes, figures, screenshots |
 | project root | `Final_Project_Report.pdf` (Lab Terminal), `Lab3_Technical_Report.pdf`, `Lab4_Experiment_Ablation_Report.pdf`, `run_app.bat`, `run_app.ps1`, Colab notebook, `requirements.txt` (web app), `requirements-full.txt` (everything), `vercel.json`, `.python-version` |
 
@@ -250,6 +281,7 @@ python -m src.seed_robustness            # 5-seed comparison of all models (--re
 python -m src.evaluate_lab4              # unified comparison, curves, SHAP, failure audit
 python -m src.build_input_profile        # training ranges used for input warnings
 python -m src.export_dashboard           # experiments/dashboard/benchmarks.json and the demo students
+python -m src.dataset_analysis           # experiments/dashboard/dataset.json: data, features, checked explanations (about 8 minutes)
 python -m src.make_stress_samples        # samples/stress_tests/
 python src/inference.py --model all      # command-line inference, no web server
 ```
