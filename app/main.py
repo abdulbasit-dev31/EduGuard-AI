@@ -419,7 +419,7 @@ def predict_batch(request: Request, file: Optional[UploadFile] = File(None),
 
 @app.get("/class_demo.csv", include_in_schema=False)
 def demo_class():
-    """The 20 invented students behind the "Try the demo class" button."""
+    """The 20 invented students behind the "Check the demo class" button."""
     return FileResponse(ROOT / "samples" / "class_demo_students.csv", media_type="text/csv")
 
 

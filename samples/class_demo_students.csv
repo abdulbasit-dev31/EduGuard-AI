@@ -1,21 +1,21 @@
 _Student,_Profile,Marital status,Application mode,Application order,Course,Daytime/evening attendance,Previous qualification,Previous qualification (grade),Nacionality,Mother's qualification,Father's qualification,Mother's occupation,Father's occupation,Admission grade,Displaced,Educational special needs,Debtor,Tuition fees up to date,Gender,Scholarship holder,Age at enrollment,International,Curricular units 1st sem (credited),Curricular units 1st sem (enrolled),Curricular units 1st sem (evaluations),Curricular units 1st sem (approved),Curricular units 1st sem (grade),Curricular units 1st sem (without evaluations),Curricular units 2nd sem (credited),Curricular units 2nd sem (enrolled),Curricular units 2nd sem (evaluations),Curricular units 2nd sem (approved),Curricular units 2nd sem (grade),Curricular units 2nd sem (without evaluations),Unemployment rate,Inflation rate,GDP
-S01,"Nursing, all units passed, scholarship",1,1,1,9500,1,1,145.0,1,1,3,4,4,142.0,1,0,0,1,0,1,18,0,0,7,7,7,14.6,0,0,8,8,8,14.9,0,10.8,1.4,1.74
-S02,"Informatics, nothing passed, fees unpaid",1,17,2,9119,1,1,120.0,1,19,37,9,9,118.0,0,0,1,0,1,0,20,0,0,5,8,0,0.0,0,0,5,5,0,0.0,1,10.8,1.4,1.74
-S03,"Management, all units passed, average marks",1,1,1,9147,1,1,131.0,1,19,19,5,7,125.0,1,0,0,1,1,0,19,0,0,5,7,5,12.8,0,0,5,7,5,12.4,0,10.8,1.4,1.74
-S04,"Journalism, steady good marks",1,1,1,9773,1,1,140.0,1,1,1,4,3,135.0,1,0,0,1,0,0,18,0,0,6,6,6,14.2,0,0,6,6,6,14.5,0,10.8,1.4,1.74
-S05,"Tourism, slipping from 4 to 3 units",1,17,2,9254,1,1,124.0,1,37,37,9,7,119.0,0,0,0,1,1,0,20,0,0,6,9,4,11.5,0,0,6,10,3,11.3,0,10.8,1.4,1.74
-S06,"Evening management, age 38, almost no units",2,39,1,9991,0,19,120.0,1,37,37,9,9,115.0,0,0,0,1,1,0,38,0,0,5,9,1,10.0,0,0,5,6,0,0.0,2,10.8,1.4,1.74
-S07,"Social service, scholarship, all passed",1,1,1,9238,1,1,137.0,1,37,38,9,8,130.0,1,0,0,1,0,1,19,0,0,6,7,6,13.5,0,0,6,7,6,13.8,0,10.8,1.4,1.74
-S08,"Veterinary nursing, 5 of 6 each semester",1,1,2,9085,1,1,133.0,1,19,19,5,5,127.0,1,0,0,1,0,0,19,0,0,6,11,5,12.2,0,0,6,10,5,12.0,0,10.8,1.4,1.74
-S09,"Agronomy, passed nothing in semester 2",1,18,3,9003,1,1,118.0,1,38,37,9,6,112.0,1,0,0,1,1,0,21,0,0,6,11,3,10.7,0,0,6,7,0,0.0,1,10.8,1.4,1.74
-S10,"Informatics, many attempts, few passes",1,1,1,9119,1,1,128.0,1,1,19,4,5,124.0,0,0,0,1,1,0,19,0,0,5,10,3,11.7,0,0,5,11,2,11.5,0,10.8,1.4,1.74
-S11,"Oral hygiene, all units passed",1,1,1,9556,1,1,143.0,1,3,1,2,3,139.0,1,0,0,1,0,0,19,0,0,7,8,7,13.7,0,0,8,9,8,13.9,0,10.8,1.4,1.74
-S12,"Marketing, one unit missed",1,1,2,9670,1,1,132.0,1,1,19,4,7,126.0,0,0,0,1,0,0,19,0,0,6,8,6,13.1,0,0,6,8,5,12.7,0,10.8,1.4,1.74
-S13,"Basic education, 5 then 4 of 6",1,17,1,9853,1,1,127.0,1,37,38,9,9,120.0,1,0,0,1,0,0,20,0,0,6,9,5,12.0,0,0,6,9,4,11.8,0,10.8,1.4,1.74
-S14,"Equinculture, changed course, 2 then 1 unit",1,43,1,9130,1,1,122.0,1,19,1,5,4,117.0,1,0,0,1,0,0,22,0,0,6,8,2,11.0,0,0,6,9,1,10.0,0,10.8,1.4,1.74
-S15,"Evening social service, age 34, all passed",2,39,1,8014,0,19,130.0,1,37,37,9,7,128.0,0,0,0,1,0,0,34,0,0,6,7,6,13.2,0,0,6,6,6,13.9,0,10.8,1.4,1.74
-S16,"Nursing, half the units, fees unpaid",1,17,2,9500,1,1,126.0,1,19,37,9,7,121.0,1,0,1,0,1,0,20,0,0,7,9,4,11.8,0,0,8,10,3,11.5,0,10.8,1.4,1.74
-S17,"Communication design, all units passed",1,1,1,9070,1,1,138.0,1,3,3,2,2,133.0,0,0,0,1,0,0,19,0,0,6,6,6,13.9,0,0,6,6,6,14.3,0,10.8,1.4,1.74
-S18,"Journalism, sat no exams, fees unpaid",1,39,1,9773,1,1,121.0,1,37,37,9,9,114.0,0,0,0,0,1,0,24,0,0,6,0,0,0.0,0,0,6,0,0,0.0,0,10.8,1.4,1.74
-S19,"Management, scholarship, 4 of 5 units",1,1,1,9147,1,1,129.0,1,38,37,9,9,123.0,1,0,0,1,0,1,19,0,0,5,8,4,12.1,0,0,5,9,4,11.9,0,10.8,1.4,1.74
-S20,"Informatics, top marks",1,1,1,9119,1,1,158.0,1,3,3,2,2,155.0,1,0,0,1,1,0,18,0,0,5,5,5,15.8,0,0,5,5,5,16.2,0,10.8,1.4,1.74
+Ayesha,"Nursing, all subjects passed, scholarship",1,1,1,9500,1,1,145.0,1,1,3,4,4,142.0,1,0,0,1,0,1,18,0,0,7,7,7,14.6,0,0,8,8,8,14.9,0,10.8,1.4,1.74
+Hamza,"Informatics, nothing passed, fees unpaid",1,17,2,9119,1,1,120.0,1,19,37,9,9,118.0,0,0,1,0,1,0,20,0,0,5,8,0,0.0,0,0,5,5,0,0.0,1,10.8,1.4,1.74
+Bilal,"Management, all subjects passed, average marks",1,1,1,9147,1,1,131.0,1,19,19,5,7,125.0,1,0,0,1,1,0,19,0,0,5,7,5,12.8,0,0,5,7,5,12.4,0,10.8,1.4,1.74
+Maryam,"Journalism, steady good marks",1,1,1,9773,1,1,140.0,1,1,1,4,3,135.0,1,0,0,1,0,0,18,0,0,6,6,6,14.2,0,0,6,6,6,14.5,0,10.8,1.4,1.74
+Usman,"Tourism, slipping from 4 to 3 subjects",1,17,2,9254,1,1,124.0,1,37,37,9,7,119.0,0,0,0,1,1,0,20,0,0,6,9,4,11.5,0,0,6,10,3,11.3,0,10.8,1.4,1.74
+Tariq,"Evening management, age 38, passed almost nothing",2,39,1,9991,0,19,120.0,1,37,37,9,9,115.0,0,0,0,1,1,0,38,0,0,5,9,1,10.0,0,0,5,6,0,0.0,2,10.8,1.4,1.74
+Zainab,"Social service, scholarship, all passed",1,1,1,9238,1,1,137.0,1,37,38,9,8,130.0,1,0,0,1,0,1,19,0,0,6,7,6,13.5,0,0,6,7,6,13.8,0,10.8,1.4,1.74
+Iqra,"Veterinary nursing, passed 5 of 6",1,1,2,9085,1,1,133.0,1,19,19,5,5,127.0,1,0,0,1,0,0,19,0,0,6,11,5,12.2,0,0,6,10,5,12.0,0,10.8,1.4,1.74
+Danish,"Agronomy, passed nothing in semester 2",1,18,3,9003,1,1,118.0,1,38,37,9,6,112.0,1,0,0,1,1,0,21,0,0,6,11,3,10.7,0,0,6,7,0,0.0,1,10.8,1.4,1.74
+Fahad,"Informatics, many exams, few passed",1,1,1,9119,1,1,128.0,1,1,19,4,5,124.0,0,0,0,1,1,0,19,0,0,5,10,3,11.7,0,0,5,11,2,11.5,0,10.8,1.4,1.74
+Noor,"Oral hygiene, all subjects passed",1,1,1,9556,1,1,143.0,1,3,1,2,3,139.0,1,0,0,1,0,0,19,0,0,7,8,7,13.7,0,0,8,9,8,13.9,0,10.8,1.4,1.74
+Sana,"Marketing, one subject missed",1,1,2,9670,1,1,132.0,1,1,19,4,7,126.0,0,0,0,1,0,0,19,0,0,6,8,6,13.1,0,0,6,8,5,12.7,0,10.8,1.4,1.74
+Amna,"Basic education, passed 5, then 4 of 6",1,17,1,9853,1,1,127.0,1,37,38,9,9,120.0,1,0,0,1,0,0,20,0,0,6,9,5,12.0,0,0,6,9,4,11.8,0,10.8,1.4,1.74
+Rabia,"Horse care, changed course, passed 2, then 1",1,43,1,9130,1,1,122.0,1,19,1,5,4,117.0,1,0,0,1,0,0,22,0,0,6,8,2,11.0,0,0,6,9,1,10.0,0,10.8,1.4,1.74
+Saima,"Evening social service, age 34, all passed",2,39,1,8014,0,19,130.0,1,37,37,9,7,128.0,0,0,0,1,0,0,34,0,0,6,7,6,13.2,0,0,6,6,6,13.9,0,10.8,1.4,1.74
+Zeeshan,"Nursing, passed half, fees unpaid",1,17,2,9500,1,1,126.0,1,19,37,9,7,121.0,1,0,1,0,1,0,20,0,0,7,9,4,11.8,0,0,8,10,3,11.5,0,10.8,1.4,1.74
+Mahnoor,"Communication design, all subjects passed",1,1,1,9070,1,1,138.0,1,3,3,2,2,133.0,0,0,0,1,0,0,19,0,0,6,6,6,13.9,0,0,6,6,6,14.3,0,10.8,1.4,1.74
+Kamran,"Journalism, sat no exams, fees unpaid",1,39,1,9773,1,1,121.0,1,37,37,9,9,114.0,0,0,0,0,1,0,24,0,0,6,0,0,0.0,0,0,6,0,0,0.0,0,10.8,1.4,1.74
+Laiba,"Management, scholarship, passed 4 of 5",1,1,1,9147,1,1,129.0,1,38,37,9,9,123.0,1,0,0,1,0,1,19,0,0,5,8,4,12.1,0,0,5,9,4,11.9,0,10.8,1.4,1.74
+Hassan,"Informatics, top marks",1,1,1,9119,1,1,158.0,1,3,3,2,2,155.0,1,0,0,1,1,0,18,0,0,5,5,5,15.8,0,0,5,5,5,16.2,0,10.8,1.4,1.74

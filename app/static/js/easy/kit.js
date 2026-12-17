@@ -1,55 +1,59 @@
 // kit.js: the building blocks of the easy screens, and all their plain-word vocabulary.
 //
-//   OUTCOME.Dropout                 icon, sentence and explanation for one result
-//   MODEL_HELP.mlp                  one sentence about each model
+//   OUTCOME.Dropout                 plain name, icon, sentence and explanation of one result
+//   MODEL_HELP.mlp                  one sentence about each AI model
 //   describe(fields, record, name)  one detail of a student as a short sentence
-//   helpDot(text) / term(label, text)   the small "?" and a dotted word with an explanation
-//   easyHead / card / outcomeTag / chances / people / avatar   page pieces
+//   reasons(schema, ...)            the groups of details that pushed an answer the most
+//   studentStrip(samples)           the row of faces on top of three screens
+//   easyHead / card / outcomeTag / chances / sureRing / people   page pieces
 //
 // Explanations are data-tip texts ("Title|One short sentence"); help.js shows them.
 
 import { h, s, mount, icon, fmt, CLASSES, classColor, errorAlert, skeleton } from '../dom.js';
 import { store } from '../store.js';
 import { toNumber } from '../whatif.js';
+import { face, lookOf } from './art.js';
 
 export const OURS = 'sg_fusionnet';
 
+// The data calls the second result "Enrolled". On the easy screens it is "Still studying".
 export const OUTCOME = {
   Dropout: {
-    icon: 'leave', headline: 'Likely to drop out',
-    tip: 'Dropout|The student leaves the university without finishing.',
-    advice: 'A teacher should talk to this student soon.',
+    label: 'Dropout', icon: 'leave', headline: 'May drop out',
+    tip: 'Dropout|The student leaves university without finishing.',
+    advice: 'Talk to this student soon.',
   },
   Enrolled: {
-    icon: 'book', headline: 'Likely to need more time',
-    tip: 'Enrolled|The normal course time is over, but the student has not finished and is still studying.',
+    label: 'Still studying', icon: 'book', headline: 'Needs more time',
+    tip: 'Still studying|The course time is over, but the student has not finished yet. The data calls this "Enrolled".',
     advice: 'Extra help now can keep this student on track.',
   },
   Graduate: {
-    icon: 'cap', headline: 'Likely to graduate',
+    label: 'Graduate', icon: 'cap', headline: 'Will likely graduate',
     tip: 'Graduate|The student finishes the course on time.',
     advice: 'This student is doing well.',
   },
 };
+export const labelOf = (c) => OUTCOME[c].label;
 
 export const MODEL_HELP = {
-  sg_fusionnet: 'SG-FusionNet (ours)|The model we built. It sorts the details into 8 groups and learns which groups matter for each student.',
-  mlp: 'MLP|The simplest model here. It mixes all the details together in a few steps.',
-  resmlp: 'Residual MLP|Like the simple model, but deeper, with shortcuts that help it learn.',
-  cnn1d: '1D-CNN|Looks at a few neighbouring details at a time, the way photo models look at small patches.',
+  sg_fusionnet: 'SG-FusionNet (ours)|The AI we built. It sorts the details into 8 groups and learns which groups matter for each student.',
+  mlp: 'MLP|The simplest AI here. It mixes all the details together in a few steps.',
+  resmlp: 'Residual MLP|Like the simple one, but deeper, with shortcuts that help it learn.',
+  cnn1d: '1D-CNN|Looks at a few neighbouring details at a time, the way photo AIs look at small patches.',
   tabnet: 'TabNet|Made for tables. It picks a few details, looks at them, then picks some more.',
 };
 
 export const WORDS = {
-  sure: 'How sure|100% means completely sure. Below 60% the computer says it is not sure, and a person should decide.',
-  model: 'Model|A computer program that learned from 3,096 past students.',
-  test: 'Test students|664 real students that were kept aside. No model saw them while learning, so this is a fair exam.',
+  sure: 'How sure|100% means completely sure. Below 60% the AI says it is not sure, and a person should decide.',
+  model: 'AI|A computer program that learned from 3,096 past students.',
+  test: 'Test students|664 real students that were kept aside. No AI saw them while learning, so this is a fair exam.',
 };
 
 // The eight groups of details, with a picture and a plain name for each.
 export const GROUPS = {
-  'Sem-1': { label: 'Semester 1', icon: 'calendar', tip: 'Semester 1|Units taken and passed, exams and grades in the first semester.' },
-  'Sem-2': { label: 'Semester 2', icon: 'calendar', tip: 'Semester 2|Units taken and passed, exams and grades in the second semester.' },
+  'Sem-1': { label: 'Semester 1', icon: 'calendar', tip: 'Semester 1|Subjects taken and passed, exams and grades in the first semester.' },
+  'Sem-2': { label: 'Semester 2', icon: 'calendar', tip: 'Semester 2|Subjects taken and passed, exams and grades in the second semester.' },
   'Prior edu.': { label: 'Earlier school', icon: 'book', tip: 'Earlier school|What the student studied before, and the grades.' },
   Financial: { label: 'Money', icon: 'money', tip: 'Money|Fees paid, money owed, scholarship, living away from home.' },
   Demographic: { label: 'The student', icon: 'user', tip: 'The student|Age, gender, marital status, nationality.' },
@@ -60,7 +64,7 @@ export const GROUPS = {
 
 const yes = (v) => toNumber(v) === 1;
 const option = (field, v) => field?.options?.find((o) => o.code === toNumber(v))?.label ?? `code ${v}`;
-const units = (n) => `${fmt.value(n)} unit${toNumber(n) === 1 ? '' : 's'}`;
+const units = (n) => `${fmt.value(n)} subject${toNumber(n) === 1 ? '' : 's'}`;
 
 // One detail of the student, said the way a person would say it.
 export function describe(fields, record, name) {
@@ -108,24 +112,53 @@ export function describe(fields, record, name) {
   }
 }
 
+// Why this answer: the effects of the 36 details, added up per group. (SHAP effects can be
+// added, so a group's number is exact.) Each group gets one plain sentence.
+const GROUP_TEXT = { Family: () => 'Parents’ education and jobs', 'Macro-econ.': () => 'Jobs and prices in the country that year' };
+for (const [group, sem] of [['Sem-1', '1st'], ['Sem-2', '2nd']]) {
+  GROUP_TEXT[group] = (record) => {
+    const of = (what) => record[`Curricular units ${sem} sem (${what})`];
+    const grade = toNumber(of('grade')) > 0 ? `, average grade ${fmt.value(of('grade'))}` : '';
+    return `Passed ${fmt.value(of('approved'))} of ${units(of('enrolled'))}${grade}`;
+  };
+}
+
+export function reasons(schema, fields, record, contributions, n = 3) {
+  return schema.groups.map((g) => {
+    const parts = g.fields.map((f) => ({ name: f.name, value: contributions[f.name] ?? 0 }));
+    const value = parts.reduce((sum, p) => sum + p.value, 0);
+    const lead = parts.reduce((x, y) => (y.value * Math.sign(value) > x.value * Math.sign(value) ? y : x));
+    return { ...GROUPS[g.short], value, text: GROUP_TEXT[g.short]?.(record) ?? describe(fields, record, lead.name) };
+  }).sort((x, y) => Math.abs(y.value) - Math.abs(x.value)).slice(0, n);
+}
+
 // ------------------------------------------------------------------ example students
-const STUDENT_NAMES = {
-  'at-risk-no-units': ['Passed nothing', 'No units in two semesters'],
-  'steady-graduate': ['Steady student', 'Passed every unit'],
-  'enrolled-ours-right': ['Slow progress', 'Passed some units'],
-  borderline: ['In between', 'Good, but missed two units'],
-  'split-vote': ['Hard to tell', 'Passed about half'],
-  'mature-evening': ['Older student', 'Evening classes, fees late'],
+// The records are real, the names and faces are invented.
+const STUDENTS = {
+  'at-risk-no-units': { name: 'Sara', note: 'Passed nothing', look: { skin: 1, hair: 1, shirt: 1, style: 'long' } },
+  'steady-graduate': { name: 'Hina', note: 'Passed everything', look: { skin: 0, hair: 0, shirt: 1, style: 'scarf' } },
+  'enrolled-ours-right': { name: 'Nadia', note: 'Passed about half', look: { skin: 2, hair: 0, shirt: 2, style: 'bun', glasses: true } },
+  borderline: { name: 'Ali', note: 'Missed two subjects', look: { skin: 1, hair: 2, shirt: 0, style: 'short' } },
+  'split-vote': { name: 'Omar', note: 'Hard to tell', look: { skin: 2, hair: 0, shirt: 4, style: 'curly' } },
+  'mature-evening': { name: 'Rashid', note: 'Age 55, fees late', look: { skin: 1, hair: 0, shirt: 5, style: 'old', old: true, glasses: true } },
 };
 
 export function studentName(source) {
   if (!source) return 'Your own student';
-  const name = STUDENT_NAMES[source.id]?.[0] || source.name || source.title || 'Student';
+  const name = STUDENTS[source.id]?.name || source.name || source.title || 'Student';
   return source.edited ? `${name} (changed)` : name;
 }
 
-export const exampleStudents = (samples) => samples.students.filter((st) => STUDENT_NAMES[st.id])
-  .map((st) => ({ id: st.id, name: STUDENT_NAMES[st.id][0], note: STUDENT_NAMES[st.id][1], actual: st.actual, record: st.record, row: st.source_row, title: st.title }));
+// The face of any student; mood shows the answer (sad, calm, happy).
+export function studentFace(record, source, options) {
+  const seed = String(source?.id ?? '').replace(/\D/g, '');
+  return face(STUDENTS[source?.id]?.look || lookOf(record, seed), options);
+}
+
+export const exampleStudents = (samples) => Object.entries(STUDENTS).map(([id, st]) => {
+  const x = samples.students.find((y) => y.id === id);
+  return x && { id, name: st.name, note: st.note, actual: x.actual, record: x.record, row: x.source_row, title: x.title };
+}).filter(Boolean);
 
 export const sourceOf = (st) => ({ id: st.id, title: st.title, name: st.name, actual: st.actual, row: st.row });
 
@@ -158,16 +191,12 @@ export function term(label, text) {
   return h('span.term', { 'data-tip': text, tabindex: '0' }, label);
 }
 
-export function easyHead(title, lede, ...actions) {
-  return h('header.ez-head',
-    h('div', h('h1', title), lede && h('p', lede)),
-    actions.length > 0 && h('div.ez-head-actions', actions));
-}
+export const easyHead = (title, lede) => h('header.ez-head', h('h1', title), h('p', lede));
 
-export function card({ title, tip, sub, right, cls, step } = {}, ...body) {
+export function card({ title, tip, sub, right, cls } = {}, ...body) {
   return h('section.ez-card', { class: cls || null },
     title && h('header.ez-card-head',
-      h('div', h('h2', step && h('span.ez-step', step), title, tip && helpDot(tip)), sub && h('p', sub)),
+      h('div', h('h2', title, tip && helpDot(tip)), sub && h('p', sub)),
       right && h('div.ez-card-right', right)),
     body);
 }
@@ -175,15 +204,15 @@ export function card({ title, tip, sub, right, cls, step } = {}, ...body) {
 export const outcomeIcon = (name, size = 20) => icon(OUTCOME[name].icon, size);
 
 export function outcomeTag(name, size = 16) {
-  return h(`span.ez-tag.o-${name}`, { 'data-tip': OUTCOME[name].tip, tabindex: '0' }, outcomeIcon(name, size), name);
+  return h(`span.ez-tag.o-${name}`, { 'data-tip': OUTCOME[name].tip, tabindex: '0' }, outcomeIcon(name, size), labelOf(name));
 }
 
 // Three labelled bars: the chance of each result.
 export function chances(probabilities, top) {
   return h('div.ez-chances', CLASSES.map((c) => {
     const p = probabilities[c];
-    return h(`div.ez-chance.o-${c}${c === top ? '.top' : ''}`, { 'data-tip': `${c}: ${fmt.pct(p, 0)} chance|${OUTCOME[c].tip.split('|')[1]}`, tabindex: '0' },
-      h('span.ez-chance-name', outcomeIcon(c, 18), c),
+    return h(`div.ez-chance.o-${c}${c === top ? '.top' : ''}`, { 'data-tip': `${labelOf(c)}: ${fmt.pct(p, 0)} chance|${OUTCOME[c].tip.split('|')[1]}`, tabindex: '0' },
+      h('span.ez-chance-name', outcomeIcon(c, 17), labelOf(c)),
       h('span.ez-bar', h('i', { style: { width: `${Math.max(p * 100, 0.8)}%`, background: classColor(c) } })),
       h('b', fmt.pct(p, 0)));
   }));
@@ -207,47 +236,51 @@ export function people(groups, { columns = 20, label, size = 26 } = {}) {
       s('path', { d: PERSON, fill: g.color }))));
 }
 
-export const avatar = (size = 34) => s('svg.ez-avatar', { viewBox: '0 0 32 32', width: size, height: size, 'aria-hidden': 'true' },
-  s('circle', { cx: 16, cy: 16, r: 16, fill: 'var(--accent-soft)' }),
-  s('circle', { cx: 16, cy: 12.4, r: 4.6, fill: 'var(--accent)' }),
-  s('path', { d: 'M7.4 25.2c.9-4.4 4.2-7 8.6-7s7.7 2.6 8.6 7a13.6 13.6 0 0 1-17.2 0z', fill: 'var(--accent)' }));
+// How sure, as a ring that fills up.
+export function sureRing(confidence, low, color) {
+  const round = 2 * Math.PI * 34;
+  return h('div.ez-sure', { 'data-tip': WORDS.sure, tabindex: '0' },
+    s('svg', { viewBox: '0 0 80 80', 'aria-hidden': 'true' },
+      s('circle', { cx: 40, cy: 40, r: 34, fill: '#fff', stroke: '#fff', 'stroke-width': 9 }),
+      s('circle', { cx: 40, cy: 40, r: 34, fill: 'none', stroke: color, 'stroke-width': 9, 'stroke-dasharray': `${round * confidence} ${round}`, transform: 'rotate(-90 40 40)' })),
+    h('b', fmt.pct(confidence, 0)), h('span', sureWord(confidence, low)));
+}
 
 // The sentence under a result when we know what happened to this student.
-export function truthLine(actual, predicted) {
+export function truthLine(actual, predicted, who = 'The AI was') {
   if (!actual) return null;
   const ok = actual === predicted;
   return h(`p.ez-truth.${ok ? 'ok' : 'bad'}`, { 'data-tip': 'What really happened|This is a real student from the past, so we can check the answer.', tabindex: '0' },
-    icon(ok ? 'ok' : 'error', 19), h('span', 'What really happened: ', h('b', actual), ok ? '. The computer was right.' : '. The computer was wrong.'));
+    icon(ok ? 'ok' : 'error', 19), h('span', 'What really happened: ', h('b', labelOf(actual)), `. ${who} ${ok ? 'right' : 'wrong'}.`));
 }
 
-// A drop-down of example students plus a random one, shared by the Compare and How it works
-// screens. Choosing one changes the student on every screen.
-export function studentPicker(samples, onError) {
+// The row of faces on top of "Check a student", "Ask 5 AIs" and "How it works". Choosing one
+// changes the student on every screen.
+export function studentStrip(samples, onError) {
   const list = exampleStudents(samples);
-  const select = h('select.select', { 'aria-label': 'Choose a student' });
-  const sync = () => {
-    const { source } = currentStudent(samples);
-    const known = !source?.edited && list.some((st) => st.id === source?.id);
-    mount(select,
-      !known && h('option', { value: '' }, studentName(source)),
-      list.map((st) => h('option', { value: st.id }, st.name)));
-    select.value = known ? source.id : '';
-  };
-  select.addEventListener('change', () => {
-    const st = list.find((x) => x.id === select.value);
-    if (st) store.setRecord(st.record, sourceOf(st), 'picker');
-  });
-  const random = h('button.btn', {
-    type: 'button', 'data-tip': 'Surprise me|Takes one real student out of the 664 test students.',
+  const buttons = list.map((st) => h('button.ez-person', {
+    type: 'button', 'data-id': st.id, 'data-tip': `${st.name}|The record is from a real past student. The name and the face are invented.`,
+    onclick: () => store.setRecord(st.record, sourceOf(st), 'strip'),
+  }, studentFace(st.record, st, { size: 42 }), h('span', h('b', st.name), h('small', st.note))));
+  const other = h('button.ez-person', {
+    type: 'button', 'data-tip': 'Random|Takes one real student out of the 664 test students.',
     onclick: async () => {
       try {
         const st = await randomStudent();
-        store.setRecord(st.record, st.source, 'picker');
+        store.setRecord(st.record, st.source, 'strip');
       } catch (err) { onError?.(err); }
     },
-  }, icon('dice', 17), 'Surprise me');
+  });
+  const sync = () => {
+    const { record, source } = currentStudent(samples);
+    const known = list.some((st) => st.id === source?.id);
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === source?.id)));
+    other.setAttribute('aria-pressed', String(!known));
+    mount(other, known ? h('span.pic', icon('dice', 22)) : studentFace(record, source, { size: 42 }),
+      h('span', h('b', known ? 'Random' : studentName(source).replace('Student no.', 'No.')), h('small', known ? 'Any student' : 'Click for another')));
+  };
   store.on('record', sync);
-  return { node: h('div.ez-picker', avatar(36), select, random), sync };
+  return { node: h('div.ez-strip', { role: 'group', 'aria-label': 'Choose a student' }, buttons, other), sync };
 }
 
 // Load what a screen needs; if that fails, explain and offer another try.

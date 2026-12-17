@@ -3,23 +3,24 @@
 
 import { h, mount, fmt, icon, toast, errorAlert } from '../dom.js';
 import { asApiError, buildCases, cleanRecord, evaluate, prepare } from '../bench.js';
+import { ROBOT, robot } from './art.js';
 import { card, easyHead, helpDot, loadInto } from './kit.js';
 
 const PAUSE_MS = 90; // so the class can follow each tick
 
 // Plain names for the 24 cases.
 const NAMES = {
-  F01: 'A correct file', F02: 'A correct file, columns mixed up', F03: 'Some columns are missing', F04: 'An empty file', F05: 'Only titles, no students',
-  F06: 'A damaged file', F07: 'A photo pretending to be a list', F08: 'An Excel file', F09: 'A normal text letter', F10: 'A student aged 120',
-  F11: 'A student aged 95', F12: 'A course nobody knows', F13: 'Numbers with commas', F14: 'The same column twice', F15: '5,001 students at once',
-  J01: 'A student with no details', J02: 'A message cut in half', J03: 'Asking a model that does not exist', J04: 'A file name instead of a student',
-  J05: 'Impossible age and debt', J06: 'Letters instead of a grade', J07: 'Three details deleted', J08: 'A message that is far too long', J09: 'An extreme student, two models',
+  F01: 'A correct file', F02: 'Columns mixed up', F03: 'Columns missing', F04: 'An empty file', F05: 'Titles, no students',
+  F06: 'A damaged file', F07: 'A photo, not a list', F08: 'An Excel file', F09: 'A letter', F10: 'A student aged 120',
+  F11: 'A student aged 95', F12: 'An unknown course', F13: 'Numbers with commas', F14: 'A column twice', F15: '5,001 students',
+  J01: 'No details at all', J02: 'Half a message', J03: 'An AI that is not there', J04: 'A file name only',
+  J05: 'An impossible age', J06: 'Letters as a grade', J07: 'Three details gone', J08: 'A giant message', J09: 'An extreme student',
 };
 
 const S = { cases: [], base: null, results: new Map(), open: null, running: false };
 const el = { tests: new Map() };
 
-const head = () => easyHead('Try to break it', 'We send it broken files and impossible numbers. It should explain the problem and never crash.');
+const head = () => easyHead('Try to break it', 'We send broken files and impossible numbers. The app should explain the problem and never crash.');
 
 const ICONS = { pass: 'ok', fail: 'error', running: 'clock' };
 
@@ -61,7 +62,7 @@ function drawScore() {
   mount(el.score, String(passed), h('small', ` of ${S.cases.length}`));
   el.bar.style.width = `${(done.length / S.cases.length) * 100}%`;
   el.bar.classList.toggle('bad', passed < done.length);
-  el.say.textContent = !done.length ? 'Press the button to send every test.' : S.running ? 'Testing…' : passed === done.length ? 'handled safely. Nothing crashed.' : 'handled safely.';
+  el.say.textContent = !done.length ? 'tests done. Press the button to start.' : S.running ? 'Testing…' : 'handled safely.';
   el.run.disabled = S.running;
 }
 
@@ -70,7 +71,7 @@ function drawTest(c) {
   const b = el.tests.get(c.id);
   b.className = `ez-test ${state || ''}`;
   b.setAttribute('aria-pressed', String(S.open === c.id));
-  mount(b, icon(ICONS[state] || 'play', 21), NAMES[c.id] || c.title);
+  mount(b, icon(ICONS[state] || 'play', 18), NAMES[c.id] || c.title);
 }
 
 async function open(c) {
@@ -87,7 +88,7 @@ async function open(c) {
 function drawMessage() {
   const c = S.cases.find((x) => x.id === S.open);
   if (!c) {
-    mount(el.message, h('p.ez-say', 'Click any test to see the answer the app gives.'));
+    mount(el.message, h('div.ez-empty', robot(ROBOT.sg_fusionnet, { size: 70 }), h('p.ez-say', 'Click any test to see what the app answers.')));
     return;
   }
   const { data, err, state } = S.results.get(c.id);
@@ -123,14 +124,13 @@ export default {
     el.say = h('p.ez-say', { 'aria-live': 'polite' });
     el.bar = h('i');
     el.run = h('button.btn.btn-primary', { type: 'button', 'data-tip': 'Run all tests|Sends all 24 tests, one after another. Takes a few seconds.', onclick: runAll }, icon('play', 17), `Run all ${S.cases.length} tests`);
-    el.message = h('div', { style: { minHeight: '150px', scrollMargin: '130px 0 20px' } });
+    el.message = h('div', { style: { scrollMargin: '80px 0 20px' } });
     for (const c of S.cases) el.tests.set(c.id, h('button.ez-test', { type: 'button', 'data-tip': `${NAMES[c.id] || c.title}|Click to send it and see the answer.`, onclick: () => open(c) }));
     mount(root, head(),
-      card({},
-        h('div.ez-test-head', el.score, h('div', el.say, h('div.ez-meter', { style: { marginTop: '8px' } }, el.bar)), el.run)),
-      card({ title: 'What the app answers', tip: 'The answer|This is exactly what a user would see.' }, el.message),
-      card({ title: 'The tests', tip: 'The tests|A green tick means the app handled it safely.' }, h('div.ez-tests', [...el.tests.values()])),
-      h('p.ez-more', 'To try your own file or build an extreme student, open the ', h('a', { href: '#/stress', 'data-expert': '' }, 'expert view'), '.'));
+      h('section.ez-card.ez-test-head', el.run, el.score, h('div', el.say, h('div.ez-meter', el.bar))),
+      h('div.ez-lab',
+        card({ title: `${S.cases.length} tests`, tip: 'The tests|A green tick means the app handled it safely.' }, h('div.ez-tests', [...el.tests.values()])),
+        card({ title: 'What the app answers', tip: 'The answer|This is exactly what a user would see.' }, el.message)));
     S.cases.forEach(drawTest);
     drawScore();
     drawMessage();

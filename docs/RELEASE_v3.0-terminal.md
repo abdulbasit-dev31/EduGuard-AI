@@ -20,13 +20,22 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 
 The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch made the function 5.4 GB, and the limit is 500 MB. The server now has two engines that read the same stored files. PyTorch is used wherever it is installed (every reported number comes from it). The NumPy engine in `src/numpy_runtime.py` is used on Vercel; the deployed function is about 95 MB. On all 664 test students both engines predict the same class with all five models; `tests/test_numpy_runtime.py` holds the checks. `/health` reports the `engine`, and screen 08 shows it in the Expert view.
 
+### Smaller, with pictures
+
+- **A start page** (`app/static/js/easy/home.js`) with one question, two buttons, a photo of a COMSATS campus and a photo for each of the three answers.
+- **Every easy page fits a laptop screen without scrolling** (checked at 1536 × 690, 1366 × 620 and 1280 × 600 inside the browser, and with big text). The menu shows four pages; the other five are folded under *Learn more*.
+- **Faces instead of codes.** Six example students have an invented name and a drawn face that looks sad, calm or happy with the answer. The five models are small robots. All drawings are SVG (`app/static/js/easy/art.js`).
+- **Three reasons instead of five.** The SHAP effects of the 36 fields are added up per group (they are additive, so nothing is lost); *Semester 2: passed 0 of 7 subjects* replaces a list of column names. The expert screen still shows every field.
+- **Plainer words.** *Enrolled* is called *Still studying* and *units* are *subjects*; the official terms appear when you point at them.
+- **Photo licences** are in `app/static/img/photos/CREDITS.md`.
+
 ### Easy view for everyone
 
-- **Eight new easy screens** (`app/static/js/easy/`), now the default, written for people who have never heard of a neural network: *Check a student*, *Ask all 5 models*, *Check a whole class*, *How good is it?*, *What each part does*, *How it works*, *Try to break it*, *Behind the scenes*.
+- **Eight new easy screens** (`app/static/js/easy/`), now the default, written for people who have never heard of a neural network: *Check a student*, *Ask 5 AIs*, *Check a class*, *How good is it?*, *Parts of the AI*, *How it works*, *Try to break it*, *Behind the scenes*.
 - **An explanation on everything.** Point at a word, bar, button or picture, reach it with the keyboard, or tap it on a phone: a short bubble says what it means (`help.js`).
-- **The expert screens are unchanged in content.** The menu switch (key `D`) opens them; every easy screen also links to its expert version.
+- **The expert screens are unchanged in content.** The menu switch (key `D`) opens the expert version of the page you are on.
 - **Web-app look.** White menu with icons, larger text, cards, one blue for actions and one colour per result. The three result colours were checked for colour-blind readers. On a phone the menu folds into a button.
-- **Demo class.** `samples/class_demo_students.csv` holds 20 invented students; one click in *Check a whole class* runs them.
+- **Demo class.** `samples/class_demo_students.csv` holds 20 invented students; one click in *Check a class* runs them.
 
 ### Interface pass for the class demo (expert screens)
 

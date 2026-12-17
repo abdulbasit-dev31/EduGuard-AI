@@ -4,21 +4,22 @@
 
 AIC380 Deep Learning · COMSATS University Islamabad, Attock Campus · release **`v3.0-terminal`** (Lab Terminal). Earlier releases: `v1.0-lab3` (data pipeline and four baselines), `v2.0-lab4` (proposed model, ablation, unified comparison).
 
-![Check a student: the answer, how sure it is, and the five strongest reasons](docs/screenshots/01_predict.png)
+![The start page: one question, two buttons, and the three answers the AI can give](docs/screenshots/00_home.png)
 
 ## What the web app does
 
 The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A). It loads five trained networks from `saved_models/` once, when the server starts, and never trains anything.
 
-**Two views of every screen.** The *Easy* view is the default: big results, plain words and one short explanation when you point at anything (on a phone, tap it). The *Expert* view holds the full evidence: tables, curves, confusion matrices, timings, input fingerprints, code references and raw API JSON. The switch is at the bottom of the menu (key `D`), and the browser remembers it.
+**Two views of every screen.** The *Easy* view is the default: photos and drawings, plain words, one message per page, and one short explanation when you point at anything (on a phone, tap it). Every easy page fits a laptop screen without scrolling. The *Expert* view holds the full evidence: tables, curves, confusion matrices, timings, input fingerprints, code references and raw API JSON. The switch is at the bottom of the menu (key `D`), and the browser remembers it.
 
 | Key | Easy view | Expert view |
 | --- | --- | --- |
-| `1` | **Check a student**: pick someone, move a slider, read the answer and the five strongest reasons | Predict |
-| `2` | **Ask all 5 models**: five models vote on the same student | Compare models |
-| `3` | **Check a whole class**: give it a CSV file, see who needs help first | Batch CSV |
+| `0` | **Home**: what the app is for, and the three answers it can give | (the same page) |
+| `1` | **Check a student**: click a face, read the answer and its three main reasons, then try *What if…?* | Predict |
+| `2` | **Ask 5 AIs**: five models answer for the same student | Compare models |
+| `3` | **Check a class**: give it a CSV file, see who needs help first | Batch CSV |
 | `4` | **How good is it?**: 76 of 100 right, and where it fails | Benchmarks |
-| `5` | **What each part does**: switch a part off and watch the score | Ablation study |
+| `5` | **Parts of the AI**: switch a part off and watch the score | Ablation study |
 | `6` | **How it works**: five steps, told with a live student | Architecture & audit |
 | `7` | **Try to break it**: 24 broken inputs in one click | Stress test |
 | `8` | **Behind the scenes**: the trip of one request, and a speed test | System & API |
@@ -55,7 +56,9 @@ python -m pytest                  # 108 tests: API, stress files, inference pari
 
 `python app/run.py --host 0.0.0.0` lets phones on the same Wi-Fi open the demo. If port 8000 is taken, the launcher reuses a running EduGuard server or moves to the next free port.
 
-Keyboard: `1` to `8` switch screens, `D` switches Easy / Expert, `P` toggles big text (for a projector), `?` opens the help, `Ctrl+Enter` re-runs a prediction in the Expert view.
+On the easy pages the class *Enrolled* is called *Still studying* (point at it to see the official name), and the 36 SHAP effects are added up per group of fields, so that three plain reasons are enough.
+
+Keyboard: `0` opens the start page, `1` to `8` switch screens, `D` switches Easy / Expert, `P` toggles big text (for a projector), `?` opens the help, `Ctrl+Enter` re-runs a prediction in the Expert view.
 
 ## How it is built
 
@@ -65,7 +68,7 @@ Keyboard: `1` to `8` switch screens, `D` switches Easy / Expert, `P` toggles big
 - **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
 - **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
-- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart is SVG or CSS written by hand, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
+- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the five photos are stored in the app, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
 
 ### Live deployment (Vercel)
 
@@ -175,12 +178,12 @@ Every failure has the same shape, so the page can show it as a message instead o
 
 | | |
 | --- | --- |
-| ![Check a student](docs/screenshots/01_predict.png) **1. Check a student**: the answer, how sure it is, what really happened, and why | ![Ask all 5 models](docs/screenshots/02_compare.png) **2. Ask all 5 models**: a split vote, with how often such a vote was right in the past |
-| ![Check a whole class](docs/screenshots/03_batch.png) **3. Check a whole class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: the test result as 100 people, next to the four other models |
-| ![What each part does](docs/screenshots/05_ablation.png) **5. What each part does**: the model without its attention part | ![How it works](docs/screenshots/06_architecture.png) **6. How it works**: the live mix of the two branches for one student |
+| ![Check a student](docs/screenshots/01_predict.png) **1. Check a student**: the answer, how sure it is, why, and what really happened | ![Ask 5 AIs](docs/screenshots/02_compare.png) **2. Ask 5 AIs**: a split vote, with how often such a vote was right in the past |
+| ![Check a class](docs/screenshots/03_batch.png) **3. Check a class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: the test result as 100 people, next to the four other models |
+| ![Parts of the AI](docs/screenshots/05_ablation.png) **5. Parts of the AI**: the model without its attention part | ![How it works](docs/screenshots/06_architecture.png) **6. How it works**: the live mix of the two branches for one student |
 | ![Try to break it](docs/screenshots/07_stress.png) **7. Try to break it**: 24 of 24 bad inputs handled | ![Behind the scenes](docs/screenshots/08_system.png) **8. Behind the scenes**: one request followed from the screen to the model and back |
 
-The screenshots show the default *Easy* view at 1440 × 900; press `D` in the app for the *Expert* view.
+The screenshots show the default *Easy* view at 1440 × 720; press `D` in the app for the *Expert* view.
 
 ## Repository map
 
@@ -223,5 +226,7 @@ python src/inference.py --model all      # command-line inference, no web server
 ## Data, licence and authorship
 
 Data: UCI *Predict Students' Dropout and Academic Success* ([doi:10.24432/C5MC89](https://doi.org/10.24432/C5MC89), CC BY 4.0); attribution in `data/README.md`.
+
+Photos: the COMSATS Abbottabad building on the start page is by Majidiqbalwiki (Wikimedia Commons, CC BY-SA 3.0, cropped); the other four are CC0. Sources are listed in `app/static/img/photos/CREDITS.md`. No photo shows a recognisable face, and the student faces are drawn.
 
 Release: tag **`v3.0-terminal`** (see `docs/RELEASE_v3.0-terminal.md`). Each team member commits their own part so that the Git history shows individual authorship.

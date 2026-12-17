@@ -5,9 +5,9 @@ This is the team's script for the class demo and the defense. The rubric weights
 ## Before the session (10 minutes earlier)
 
 1. Double-click `run_app.bat` (or run `python app/run.py`). The browser opens `http://127.0.0.1:8000`.
-2. Check the bottom of the menu: a green dot and **"Ready: 5 models on"**. If the dot is red, read the terminal window: the message names the file that failed its checksum.
+2. Check the bottom of the menu: a green dot and **"Ready"**. If the dot is red, read the terminal window: the message names the file that failed its checksum.
 3. Press **P** for big text (for the projector). Press **?** to open the help once, so you know it is there.
-4. Leave the menu switch on **Easy** for the class: big results, plain words, and a short explanation when you point at anything. When the examiner asks a technical question, press **D** (or click **Expert**): the same screen opens with tables, curves, timings, input fingerprints, code references and raw API JSON. Press **D** again to go back.
+4. Leave the menu switch on **Easy** for the class: photos, drawings, plain words, and a short explanation when you point at anything. No easy page needs scrolling on a laptop. When the examiner asks a technical question, press **D** (or click **Expert**): the same screen opens with tables, curves, timings, input fingerprints, code references and raw API JSON. Press **D** again to go back.
 5. Turn Wi-Fi off once and reload: the app still works, because nothing comes from the internet.
 6. Keep `samples/stress_tests/` open in File Explorer for the unseen-file test.
 7. Run `python -m pytest` once; it should end with `108 passed`.
@@ -22,15 +22,16 @@ Use the Easy view. Point at things while you talk: a short explanation appears b
 
 | Time | Screen | Do | Say |
 | --- | --- | --- | --- |
-| 0:00 | **1 Check a student** | Click *Passed nothing*. | "This student passed no subjects. The computer says: likely to drop out, 93 % sure. This is a real student from the past, and that is what really happened." |
-| 0:30 | 1 | Drag *Semester 2, Units passed* to 7. | "Now the student passes everything in semester 2. The computer changes its mind, but it says *Not sure*, only 40 %. Then a person should decide." |
-| 1:00 | 1 | Drag *Semester 1, Units passed* to 7. Point at *Why did it say this?* | "Now it says: likely to graduate, 84 %. Here are the five strongest reasons." |
-| 1:30 | **2 Ask all 5 models** | Choose *Hard to tell*. | "Five models vote. Three say Dropout, one Enrolled, one Graduate. When only three agree, they were right about half of the time. When all five agree, 90 times out of 100." |
-| 2:15 | **3 Check a whole class** | Click *Try the demo class*. Click the first student. | "A whole class in one click. Eight may drop out. The student who needs help most is at the top, and one click shows why." |
-| 3:00 | **4 How good is it?** | Click the three questions one after the other. | "It is right for 76 of 100 students it never saw. Our model is the fairest to all three groups and finds the most Enrolled students. Two other models give slightly more right answers. We say both." |
-| 3:45 | **5 What each part does** | Click *The connector*. | "Without attention the score falls by 1.3 points. The changes are small, so we call them hints, not proof." |
+| 0:00 | **0 Home** | Show the photos. | "Some students leave university, some need more time, some graduate. Our AI looks at a student's record and says which of the three is most likely, so that teachers can help early." |
+| 0:20 | **1 Check a student** | Click *Sara*. | "Sara passed no subjects. The AI says: may drop out, 93 % sure. The record is from a real student of the past, the name and face are invented. And the AI was right." |
+| 0:45 | 1 | Under *What if…?* drag *Subjects passed, semester 2* to 7. | "What if Sara passes everything in semester 2? The AI changes its mind, but it says *Not sure*, only 40 %. Then a person should decide." |
+| 1:10 | 1 | Drag *Subjects passed, semester 1* to 7. Point at *Why?* | "Now it says: will likely graduate, 84 %. Here are the three main reasons." |
+| 1:40 | **2 Ask 5 AIs** | Click *Omar*. | "Five AIs vote. Three say Dropout, one Still studying, one Graduate. When only three agree, they were right about half of the time. When all five agree, 90 times out of 100." |
+| 2:20 | **3 Check a class** | Click *Check the demo class*. Click the first student. | "A whole class in one click. Eight may drop out. The student who needs help most is at the top, and one click shows why." |
+| 3:00 | **4 How good is it?** (open *Learn more*) | Click *Right answers*, then *Fair score*. | "It is right for 76 of 100 students it never saw. Ours has the best fair score, where all three groups count the same, but only just. Two other AIs give slightly more right answers. We say both." |
+| 3:45 | **5 Parts of the AI** | Click *The connector*. | "Without attention the score falls by 1.3 points. The changes are small, so we call them hints, not proof." |
 | 4:15 | **6 How it works** | Press *Play all steps*. | "Details, 8 groups, two readers, mix, answer. The numbers in steps 4 and 5 are live." |
-| 5:00 | **7 Try to break it** | Press *Run all 24 tests*, then click *A photo pretending to be a list*. | "Broken files and impossible numbers: it explains the problem and never crashes." |
+| 5:00 | **7 Try to break it** | Press *Run all 24 tests*, then click *A photo, not a list*. | "Broken files and impossible numbers: it explains the problem and never crashes." |
 | 5:40 | **8 Behind the scenes** | Press *Send a question*. | "The models are loaded once and only answer. Nothing is learning now." |
 
 ## Expert demo for the examiner (about 9 minutes)
@@ -53,7 +54,7 @@ Press **D** first, so the menu shows *Predict, Compare models, Batch CSV, ...*
 | 8:00 | **07 Stress test** | Press **Run all**. | "24 cases, 15 files and 9 API calls: every one gets the expected status code and a readable message; zero server errors, zero tracebacks." (F5) |
 | 8:40 | **08 System** | Point to *loaded once* and *forbidden modules: none*. | "The weights were loaded once. No training module is imported by the server; that is checked at start-up." |
 
-Keys: `1` to `8` jump between screens, `Ctrl+Enter` predicts, `D` easy / expert, `P` big text, `?` help.
+Keys: `0` start page, `1` to `8` jump between screens, `Ctrl+Enter` predicts, `D` easy / expert, `P` big text, `?` help.
 
 ## Unseen stress test playbook (defense step 2)
 

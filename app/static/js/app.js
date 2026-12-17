@@ -1,8 +1,9 @@
-// app.js: the application shell. Builds the side menu, routes between the eight screens
-// (#/predict, #/compare, ...), keeps every screen mounted once (state survives switching),
-// polls /health, and owns the global keyboard shortcuts.
+// app.js: the application shell. Builds the side menu, routes between the start page and the
+// eight screens (#/home, #/predict, #/compare, ...), keeps every screen mounted once (state
+// survives switching), polls /health, and owns the global keyboard shortcuts.
 //
-// Every screen exists in two versions, chosen with the switch in the menu (or key D):
+// Every screen but the start page exists in two versions, chosen with the switch in the menu
+// (or key D):
 //   Easy    app/static/js/easy/<id>.js    plain words and big results; the default
 //   Expert  app/static/js/views/<id>.js   every metric, table, code reference and raw request
 //
@@ -21,16 +22,20 @@ import { api } from './api.js';
 import { store } from './store.js';
 
 // label is the plain name in the menu; expert is the technical name of the same screen.
+// The order is the order of the keys 1 to 8; more: listed under "Learn more".
 export const VIEWS = [
-  { id: 'predict', icon: 'user', section: 'Use it', label: 'Check a student', expert: 'Predict', tip: 'Pick one student and see if they may drop out, need more time, or graduate.' },
-  { id: 'compare', icon: 'scale', section: 'Use it', label: 'Ask all 5 models', expert: 'Compare models', tip: 'Five computer models look at the same student. Do they agree?' },
-  { id: 'batch', icon: 'users', section: 'Use it', label: 'Check a whole class', expert: 'Batch CSV', tip: 'Give it a file with many students and see who needs help first.' },
-  { id: 'benchmarks', icon: 'target', section: 'Understand it', label: 'How good is it?', expert: 'Benchmarks', tip: 'How many students it gets right, and where it makes mistakes.' },
-  { id: 'ablation', icon: 'layers', section: 'Understand it', label: 'What each part does', expert: 'Ablation study', tip: 'Take one part of the model away and see what changes.' },
-  { id: 'architecture', icon: 'sliders', section: 'Understand it', label: 'How it works', expert: 'Architecture & audit', tip: 'From a student’s details to the answer, in five steps.' },
-  { id: 'stress', icon: 'shield', section: 'Test it', label: 'Try to break it', expert: 'Stress test', tip: 'Send broken files and strange numbers. It should explain the problem, not crash.' },
-  { id: 'system', icon: 'server', section: 'Test it', label: 'Behind the scenes', expert: 'System & API', tip: 'What happens when you press a button, and how fast it is.' },
+  { id: 'predict', icon: 'user', label: 'Check a student', expert: 'Predict', tip: 'Click one student and see what may happen.' },
+  { id: 'compare', icon: 'scale', label: 'Ask 5 AIs', expert: 'Compare models', tip: 'Five different AIs look at the same student. Do they agree?' },
+  { id: 'batch', icon: 'users', label: 'Check a class', expert: 'Batch CSV', tip: 'Give it a list of students and see who needs help first.' },
+  { id: 'benchmarks', icon: 'target', more: true, label: 'How good is it?', expert: 'Benchmarks', tip: 'How often it is right, and where it makes mistakes.' },
+  { id: 'ablation', icon: 'layers', more: true, label: 'Parts of the AI', expert: 'Ablation study', tip: 'Take one part of the AI away and see what changes.' },
+  { id: 'architecture', icon: 'sliders', more: true, label: 'How it works', expert: 'Architecture & audit', tip: 'From a student’s details to the answer, in five steps.' },
+  { id: 'stress', icon: 'shield', more: true, label: 'Try to break it', expert: 'Stress test', tip: 'Send broken files and strange numbers. It should explain the problem, not crash.' },
+  { id: 'system', icon: 'server', more: true, label: 'Behind the scenes', expert: 'System & API', tip: 'What happens when you press a button, and how fast it is.' },
 ];
+// The start page is the same for everybody.
+const HOME = { id: 'home', icon: 'home', label: 'Home', expert: 'Home', tip: 'The start page.', single: true };
+const ALL = [HOME, ...VIEWS];
 
 const isExpert = () => document.body.classList.contains('detail');
 const nameOf = (view) => (isExpert() ? view.expert : view.label);
@@ -50,7 +55,7 @@ export function navigate(id, params) {
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
   const [id, query] = raw.split('?');
-  return { id: VIEWS.some((v) => v.id === id) ? id : 'predict', params: new URLSearchParams(query || '') };
+  return { id: ALL.some((v) => v.id === id) ? id : HOME.id, params: new URLSearchParams(query || '') };
 }
 
 function viewError(root, view, err) {
@@ -72,7 +77,7 @@ function viewError(root, view, err) {
 async function ensure(view, key, params) {
   let inst = instances.get(key);
   if (inst) return inst;
-  const expert = isExpert();
+  const expert = isExpert() && !view.single;
   const root = h('div.page.view-enter', { class: expert ? null : 'easy', 'data-view': expert ? view.id : null, 'data-screen': key });
   document.getElementById('views').append(root);
   inst = { root, module: null };
@@ -98,8 +103,8 @@ async function ensure(view, key, params) {
 
 async function route() {
   const { id, params } = parseHash();
-  const view = VIEWS.find((v) => v.id === id);
-  const key = `${isExpert() ? 'expert' : 'easy'}:${id}`;
+  const view = ALL.find((v) => v.id === id);
+  const key = `${isExpert() && !view.single ? 'expert' : 'easy'}:${id}`;
   if (params.get('presenter') === '1') setPresenter(true);
   hideHint();
   closeMenu();
@@ -114,7 +119,8 @@ async function route() {
     a.classList.toggle('active', active);
     if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  document.title = `${nameOf(view)} · EduGuard AI`;
+  if (view.more) openMore(true);
+  document.title = view === HOME ? 'EduGuard AI' : `${nameOf(view)} · EduGuard AI`;
   const inst = await ensure(view, key, params);
   inst.root.hidden = current !== key;
   await inst.ready;
@@ -139,21 +145,14 @@ function setExpert(on, { reroute = true } = {}) {
   try { localStorage.setItem('eduguard.detail', on ? '1' : '0'); } catch { /* ignore */ }
   document.querySelectorAll('.level button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.level === 'expert') === on)));
   document.querySelectorAll('.nav a').forEach((a) => {
-    a.querySelector('.nav-name').textContent = nameOf(VIEWS.find((v) => v.id === a.dataset.view));
+    a.querySelector('.nav-name').textContent = nameOf(ALL.find((v) => v.id === a.dataset.view));
   });
-  if (on) window.dispatchEvent(new CustomEvent('detailchange', { detail: on }));
+  if (on) {
+    openMore(true);
+    window.dispatchEvent(new CustomEvent('detailchange', { detail: on }));
+  }
   if (reroute) route();
 }
-
-// Easy screens link to their own expert version with <a href="#/..." data-expert>.
-document.addEventListener('click', (e) => {
-  const link = e.target.closest?.('[data-expert]');
-  if (!link) return;
-  e.preventDefault();
-  const target = link.getAttribute('href');
-  setExpert(true, { reroute: location.hash === target });
-  if (location.hash !== target) location.hash = target;
-});
 
 // ---------------------------------------------------------------- side menu
 function closeMenu() {
@@ -161,25 +160,31 @@ function closeMenu() {
   document.querySelector('.menu-button')?.setAttribute('aria-expanded', 'false');
 }
 
+// The five "Learn more" screens stay folded away until somebody wants them.
+function openMore(open) {
+  document.getElementById('nav-more').hidden = !open;
+  document.querySelector('.nav-fold').setAttribute('aria-expanded', String(open));
+}
+
 function buildRail() {
   const rail = document.getElementById('rail');
-  const sections = [...new Set(VIEWS.map((v) => v.section))];
+  const item = (v) => h('a', { href: `#/${v.id}`, 'data-view': v.id, 'data-tip': v.tip },
+    icon(v.icon, 19), h('span.nav-name', v.label), v !== HOME && h('span.key.tech', String(VIEWS.indexOf(v) + 1)));
   const menuButton = h('button.menu-button', {
     type: 'button', 'aria-expanded': 'false', 'aria-controls': 'rail-menu',
     onclick: () => menuButton.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-open'))),
   }, icon('menu', 20), 'Menu');
   mount(rail,
     h('div.rail-top',
-      h('a.brand', { href: '#/predict', 'data-tip': 'EduGuard AI|Finds students who may drop out, early enough to help them.' },
+      h('a.brand', { href: '#/home', 'data-tip': 'EduGuard AI|Finds students who may drop out, early enough to help them.' },
         brandMark(34, { light: false }),
         h('div', h('div.brand-name', 'EduGuard', h('span', 'AI')), h('div.brand-sub', 'Helping students finish'))),
       menuButton),
     h('div.rail-menu', { id: 'rail-menu' },
-      h('nav.nav', { 'aria-label': 'Screens' }, sections.map((section) => [
-        h('div.nav-label', section),
-        VIEWS.filter((v) => v.section === section).map((v) => h('a', { href: `#/${v.id}`, 'data-view': v.id, 'data-tip': v.tip },
-          icon(v.icon, 20), h('span.nav-name', v.label), h('span.key.tech', String(VIEWS.indexOf(v) + 1)))),
-      ])),
+      h('nav.nav', { 'aria-label': 'Screens' },
+        ALL.filter((v) => !v.more).map(item),
+        h('button.nav-fold', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-more', onclick: () => openMore(document.getElementById('nav-more').hidden) }, 'Learn more', icon('fold', 16)),
+        h('div', { id: 'nav-more', hidden: true }, VIEWS.filter((v) => v.more).map(item))),
       h('div.rail-foot',
         h('div.level', { role: 'group', 'aria-label': 'Easy or expert view' },
           h('button', { type: 'button', 'data-level': 'easy', 'aria-pressed': 'true', 'data-tip': 'Easy view|Simple words and big results.', onclick: () => setExpert(false) }, 'Easy'),
@@ -202,7 +207,7 @@ async function pollHealth() {
     const hl = await api.get('/health', { quiet: true, timeout: 8000 });
     const ok = hl.status === 'ok';
     dot.className = `pulse${ok ? '' : ' bad'}`;
-    text.textContent = ok ? `Ready: ${hl.models_loaded} models on` : 'Models not loaded';
+    text.textContent = ok ? 'Ready' : 'Models not loaded';
     mount(meta,
       h('div', 'Loaded ', h('b', hl.load_count === 1 ? 'once' : `${hl.load_count}\u00d7`), ` at ${fmt.time(hl.loaded_at)}`),
       h('div', 'Start-up ', h('b', `${(hl.startup_ms / 1000).toFixed(1)} s`), ' \u00b7 up ', h('b', uptime(hl.uptime_s))));
@@ -233,6 +238,7 @@ function uptime(sec) {
 function helpSheet() {
   if (document.querySelector('.sheet')) return;
   const keys = [
+    ['0', 'Start page'],
     ['1 – 8', 'Open a screen from the menu'],
     ['D', 'Switch between easy and expert'],
     ['P', 'Big text'],
@@ -257,10 +263,11 @@ function helpSheet() {
       actions: [closeButton],
       body: [
         h('ol.help-steps',
-          h('li', h('b', 'Pick a student'), ' or give it a class file.'),
-          h('li', h('b', 'Read the answer.'), ' Red: may drop out. Yellow: needs more time. Green: should graduate.'),
+          h('li', h('b', 'Click a student'), ' or give it a class file.'),
+          h('li', h('b', 'Read the answer.'), ' Red: may drop out. Yellow: needs more time. Green: will likely graduate.'),
           h('li', h('b', 'Point at anything'), ' to see what it means. On a phone, tap the ? signs.')),
         h('p.help-note', 'The answer is a guess from past students. A person should always make the final decision.'),
+        h('p.help-note', 'The students in the photos and drawings have nothing to do with the data. Photos: COMSATS Abbottabad by Majidiqbalwiki (CC BY-SA 3.0); the others are in the public domain.'),
         h('table.table.compact', h('tbody', (isExpert() ? [...keys, ...expertKeys] : keys).map(([k, d]) => h('tr', h('td', h('kbd', k)), h('td', d)))))],
     }));
   sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
@@ -272,9 +279,9 @@ function helpSheet() {
 function onKey(evt) {
   if (evt.key === 'Escape') closeMenu();
   if (typingTarget(evt) || evt.altKey || evt.ctrlKey || evt.metaKey) return;
-  if (/^[1-8]$/.test(evt.key)) {
+  if (/^[0-8]$/.test(evt.key)) {
     evt.preventDefault();
-    navigate(VIEWS[Number(evt.key) - 1].id);
+    navigate(ALL[Number(evt.key)].id);
   } else if (evt.key === 'd' || evt.key === 'D') {
     setExpert(!isExpert());
   } else if (evt.key === 'p' || evt.key === 'P') {
