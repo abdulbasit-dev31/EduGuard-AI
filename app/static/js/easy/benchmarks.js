@@ -1,8 +1,11 @@
-// How good is it?: the test results as people out of 100, one honest comparison with the other
-// AIs, and the mistakes. Every number is read from GET /benchmarks. The comparison uses the
-// average of five training runs, because one run can be lucky; the hover text gives the single run.
+// How good is it?: the test students one by one (what really happened, and what an AI said),
+// one honest comparison with the other AIs, and the mistakes. Every number is read from
+// GET /benchmarks. The comparison uses the average of five training runs, because one run can be
+// lucky; the hover text gives the single run.
 
 import { h, mount, fmt, segmented, HEX, CLASSES, MODEL_SHORT, classColor } from '../dom.js';
+import { store } from '../store.js';
+import { EASY_WORDS, testStudent, truthline } from '../truthline.js';
 import { MOOD, ROBOT, robot } from './art.js';
 import { MODEL_HELP, OURS, WORDS, card, easyHead, helpDot, labelOf, loadInto, outcomeIcon, people, studentFace, term } from './kit.js';
 
@@ -14,7 +17,7 @@ const QUESTIONS = [
   { value: 'accuracy', label: 'Right answers', tip: 'Right answers|Out of 100 students, how many did the AI get right?' },
 ];
 
-const S = { b: null, q: 'macro_f1' };
+const S = { b: null, q: 'macro_f1', shown: OURS };
 const el = {};
 let ctx = null;
 
@@ -22,13 +25,33 @@ const head = () => easyHead('How good is it?', ['We tested it on ', term('664 re
 
 function scoreCard(ours) {
   const right = of100(ours.metrics.accuracy);
-  return card({},
+  return card({ cls: 'ez-score' },
     h('p.ez-huge', 'Right for ', h('span', String(right)), ' of 100'),
     people([
       { n: right, color: HEX.Graduate, tip: `Right answer|${right} of every 100 students.` },
       { n: 100 - right, color: HEX.rule2, tip: `Wrong answer|${100 - right} of every 100 students.` },
-    ], { columns: 25, label: `${right} of 100 people are coloured`, size: 22 }),
+    ], { columns: 25, label: `${right} of 100 people are coloured`, size: 19 }),
     h('p.ez-say', 'Use it to notice students early, not to judge them.'));
+}
+
+// The chart like a forecast: each point is one test student. Click a point to open the student.
+function truthCard() {
+  el.truth = truthline({
+    bench: S.b, words: EASY_WORDS, height: 196,
+    onOpen: (i) => {
+      const st = testStudent(S.b.test_set, i);
+      store.setRecord(st.record, st.source, 'truthline');
+      ctx.navigate('predict');
+    },
+  });
+  el.truth.on(({ model }) => {
+    S.shown = model;
+    el.race?.querySelectorAll('[data-model]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.model === model)));
+  });
+  return card({
+    title: 'What really happened, and what the AI said', cls: 'ez-truthcard',
+    tip: 'Two lines|Each point is one of the 664 students the AI never saw. The thick green-blue line is what really happened, the thin orange line is what the AI said. Where they lie on top of each other, the AI was right.',
+  }, el.truth.node);
 }
 
 // A method that is not a neural network, measured by cross-validation: an honest reference point.
@@ -60,7 +83,10 @@ function drawRace() {
   mount(el.race,
     h('div.ez-rows', rows.map(({ m, v }) => {
       const mine = m.key === OURS;
-      return h(`div.ez-row${mine ? '.mine' : ''}`, { 'data-tip': MODEL_HELP[m.key], tabindex: '0' },
+      return h(`button.ez-row.ez-pick${mine ? '.mine' : ''}`, {
+        type: 'button', 'data-model': m.key, 'aria-pressed': String(m.key === S.shown), onclick: () => el.truth?.setModel(m.key),
+        'data-tip': `${MODEL_HELP[m.key].split('|')[0]}|${MODEL_HELP[m.key].split('|')[1] || ''} Click to see its answers in the chart.`,
+      },
         h('span.name', robot(ROBOT[m.key], { size: 24, star: mine }), mine ? 'Our AI' : MODEL_SHORT[m.key]),
         h('span.ez-bar', h('i', { style: { width: `${v * 100}%`, background: mine ? HEX.accent : HEX.ink4 } })),
         h('b.v', fmt.num(v * 100, 1)));
@@ -80,14 +106,14 @@ function groupCard(ours) {
 }
 
 function sureCard(samples) {
-  const { probabilities, actual } = S.b.test_set;
+  const { probabilities, predicted, actual } = S.b.test_set;
   const line = S.b.low_confidence_threshold;
   const part = { sure: { n: 0, right: 0 }, unsure: { n: 0, right: 0 } };
   probabilities[OURS].forEach((p, i) => {
     const top = Math.max(...p);
     const k = top >= line ? part.sure : part.unsure;
     k.n += 1;
-    if (CLASSES[p.indexOf(top)] === actual[i]) k.right += 1;
+    if (CLASSES[predicted ? predicted[OURS][i] : p.indexOf(top)] === actual[i]) k.right += 1;
   });
   const fact = (k, title, tip) => h('div.ez-fact', { 'data-tip': tip, tabindex: '0' }, h('b', `${of100(k.right / k.n)} of 100`), h('span', title));
   const wrong = S.b.failure_cases.map((c) => ({ ...c, id: `failure-${c.case}`, record: samples.students.find((st) => st.id === `failure-${c.case}`)?.record })).filter((c) => c.record);
@@ -113,9 +139,8 @@ export default {
     const pick = segmented(QUESTIONS.map((q) => ({ value: q.value, label: q.label })), S.q, (v) => { S.q = v; drawRace(); }, { label: 'Which question?' });
     pick.querySelectorAll('button').forEach((b, i) => b.setAttribute('data-tip', QUESTIONS[i].tip));
     mount(root, head(),
-      h('div.ez-cols',
-        scoreCard(ours), groupCard(ours),
-        card({ title: 'Our AI and four others', right: pick }, el.race), sureCard(samples)));
+      h('div.ez-bench-top', truthCard(), card({ title: 'Our AI and four others', right: pick, cls: 'ez-racecard' }, el.race)),
+      h('div.ez-bench-bottom', scoreCard(ours), groupCard(ours), sureCard(samples)));
     drawRace();
   },
 };

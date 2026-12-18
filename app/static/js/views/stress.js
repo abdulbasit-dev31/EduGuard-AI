@@ -34,7 +34,7 @@
 import {
   h, s, mount, append, fmt, icon, tip, bindTip, alertBox, errorAlert, toast, segmented, pageHead,
   caption, tag, classBadge, emptyState, skeleton, jsonView, download, toCsv, typingTarget, clamp,
-  isDetail, CLASSES, MODEL_SHORT, HEX, classColor, modelColor,
+  isDetail, CLASSES, MODEL_SHORT, HEX, classColor, modelColor, pageTabs, reveal,
 } from '../dom.js';
 import { lineChart } from '../charts.js';
 import { api } from '../api.js';
@@ -1776,7 +1776,9 @@ function buildBench() {
 
 function scrollToSection(name) {
   const target = { bench: el.benchPanel, own: el.ownHead, builder: el.builderHead, sweep: el.sweepPanel }[name];
-  if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 120);
+  if (!target) return;
+  reveal(target);
+  setTimeout(() => target.scrollIntoView({ block: 'start' }), 120);
 }
 
 function applyParams(params) {
@@ -1889,14 +1891,17 @@ function render(root) {
     ],
   });
   const left = n ? buildBoard() : S.manifestError ? errorAlert(S.manifestError, { title: 'The prepared files could not be listed' }) : h('div');
-  const sections = [head, h('div.st-top', left, buildOwnZone()), buildOwnResult()];
+  const top = h('div.st-top', left, buildOwnZone());
+  const sections = [head, top, buildOwnResult()];
   if (n) sections.push(buildBench());
-  if (S.base) sections.push(...buildBuilder());
-  else if (S.baseError) {
-    sections.push(h('h2.section', 'Outlier builder'),
-      errorAlert(S.baseError, { title: 'The builder needs /schema and /samples', actions: [h('button.btn.btn-sm', { type: 'button', onclick: () => location.reload() }, icon('refresh', 14), 'Reload page')] }));
-  }
+  const builder = S.base ? buildBuilder() : S.baseError ? [h('h2.section', 'Outlier builder'),
+    errorAlert(S.baseError, { title: 'The builder needs /schema and /samples', actions: [h('button.btn.btn-sm', { type: 'button', onclick: () => location.reload() }, icon('refresh', 14), 'Reload page')] })] : [];
+  sections.push(...builder);
   mount(root, sections);
+  pageTabs(root, [
+    { id: 'cases', label: 'Broken files and requests', from: top },
+    { id: 'builder', label: 'Outlier builder', from: builder[0] },
+  ], { key: 'stress' });
   updateRunButton();
   updateSummary();
   renderOwn();

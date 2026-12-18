@@ -32,7 +32,7 @@
 import {
   h, s, mount, append, fmt, icon, tip, bindTip, alertBox, errorAlert, segmented, switchCtl,
   pageHead, classBadge, emptyState, skeleton, sortableTable, download, toCsv, isDetail,
-  typingTarget, CLASSES, MODEL_SHORT, HEX, classColor, classSoft, modelColor, mix, clamp,
+  typingTarget, CLASSES, MODEL_SHORT, HEX, classColor, classSoft, modelColor, mix, clamp, pageTabs, reveal,
 } from '../dom.js';
 import { linear, niceTicks, chartSvg } from '../charts.js';
 import { store, fieldIndex, fieldLabel } from '../store.js';
@@ -2111,6 +2111,7 @@ function focusCase(n) {
   (el.cases || []).forEach((c) => c.classList?.toggle('ab-focus', c === card));
   if (!card) return;
   S.focusCase = n;
+  reveal(card);
   card.querySelector('details.ab-why')?.setAttribute('open', '');
   // After app.js has reset the scroll position; the card top (its header) lands just below the window edge.
   setTimeout(() => window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 20), behavior: 'smooth' }), 120);
@@ -2366,12 +2367,13 @@ function build(root) {
       'GET /benchmarks · failure_cases, failure_root_causes (experiments/lab4_failure_cases.csv)'),
   ];
 
+  const final = S.b.final_training ? guard('The final training', () => finalTraining(S.b.final_training)) : null;
   mount(root,
     headBlock(),
     hero,
     diagram,
     tablePanel,
-    S.b.final_training ? guard('The final training', () => finalTraining(S.b.final_training)) : null,
+    final,
     tuning,
     errors);
 
@@ -2383,6 +2385,14 @@ function build(root) {
   renderTable();
   renderTuning();
   markPair();
+  pageTabs(root, [
+    { id: 'parts', label: 'What each part adds', from: hero },
+    { id: 'diagram', label: 'Where each part sits', from: diagram },
+    { id: 'table', label: 'All numbers', from: tablePanel },
+    { id: 'final', label: 'Final training', from: final },
+    { id: 'settings', label: 'How the settings were chosen', from: tuning[0] },
+    { id: 'mistakes', label: 'Where it still fails', from: errors[0] },
+  ], { key: 'ablation' });
 }
 
 function buildWithoutAblation(root) {

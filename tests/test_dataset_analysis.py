@@ -139,3 +139,25 @@ def test_live_explanation_uses_the_same_base(client, analysis, student):
         part = answer["explanation"]["per_class"][name]
         assert part["base_value"] == pytest.approx(analysis["explanations"]["base_values"][c], abs=2e-3)
         assert part["base_value"] + sum(part["contributions"].values()) == pytest.approx(part["probability"], abs=0.015)
+
+
+def test_stored_answers_give_every_confusion_matrix(dashboard):
+    """The pages count right and wrong answers with test_set.predicted (unrounded), never with
+    the rounded probabilities, which can look tied."""
+    test = dashboard["test_set"]
+    for model in dashboard["models"]:
+        said = test["predicted"][model["key"]]
+        matrix = [[0, 0, 0] for _ in CLASSES]
+        for truth, answer in zip(test["actual"], said):
+            matrix[CLASSES.index(truth)][answer] += 1
+        assert matrix == model["confusion"], model["key"]
+        assert sum(matrix[c][c] for c in range(3)) == round(model["metrics"]["accuracy"] * len(said))
+
+
+def test_photos_carry_no_hidden_data():
+    """No camera details or location in the photos the app serves."""
+    from PIL import Image
+    for path in (ROOT / "app" / "static" / "img" / "photos").glob("*.webp"):
+        with Image.open(path) as image:
+            assert not image.getexif(), path.name
+            assert "exif" not in image.info and "xmp" not in image.info, path.name

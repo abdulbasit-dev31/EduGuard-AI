@@ -318,6 +318,18 @@ openFold('about');
 startHelp();
 try { setPresenter(localStorage.getItem('eduguard.presenter') === '1'); } catch { /* ignore */ }
 let expertSaved = false;
+// Expert view, kept simple: a click on a short note opens its long technical twin, a click on a
+// cut note opens all of it (rules at the end of app.css).
+document.addEventListener('click', (evt) => {
+  if (!document.body.classList.contains('detail')) return;
+  const target = evt.target instanceof Element ? evt.target : null;
+  if (!target || target.closest('a, button, input, select, label, summary, kbd, svg, table')) return;
+  const note = target.closest('.caption, .bm-short.simple-only, .ab-honest-row.simple-only, .lede, .section-lede');
+  if (!note || (note.matches('.lede, .section-lede') && !note.querySelector(':scope > .simple-only'))) return;
+  if (note.matches('.simple-only') || !note.classList.contains('open')) note.classList.add('open');
+  else note.classList.remove('open');
+});
+
 try { expertSaved = localStorage.getItem('eduguard.detail') === '1'; } catch { /* ignore */ }
 setExpert(expertSaved, { reroute: false });
 store.restore();

@@ -4,8 +4,7 @@
 //   robot(color, {size, star})       one AI model
 //   part(name)                       a small picture for each part of our model
 //   lessons(n)                       n small teacher robots and the robot they teach
-//   campus()                         the Computer Science department, as a drawing
-//   photo(name, alt)                 a real photo from img/photos (all CC0, see CREDITS.md there)
+//   photo(name, alt)                 a real photo from img/photos (see CREDITS.md there)
 //
 // The faces are invented. They only follow the gender and the age in the record.
 
@@ -132,52 +131,6 @@ export function lessons(n) {
       robot('#8aa3c2', { size: 22 }))),
     s('path', { d: `M${across * 24 + 6} 37h18m-6-6 6 6-6 6`, stroke: HEX.ink3, 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
     s('g', { transform: `translate(${across * 24 + 32} 7)` }, robot(HEX.accent, { size: 58, star: true })));
-}
-
-// ------------------------------------------------------------------ campus
-// A drawing, not a survey of the real building. The picture is cropped from the sides when the
-// space is narrow, so everything important stays near the middle.
-const tree = (x, y, k, c) => s('g', { transform: `translate(${x} ${y}) scale(${k})` },
-  s('path', { d: 'M-3 0c1-14 1-26 0-40h6c-1 14-1 26 0 40z', fill: '#7a5a41' }),
-  s('path', { d: 'M0-92c12 0 17 8 16 16 9 2 13 10 10 18 5 9-2 20-13 19-7 5-19 5-26 0-11 1-18-10-13-19-3-8 1-16 10-18-1-8 4-16 16-16z', fill: c }));
-const cypress = (x, y, k) => s('path', { transform: `translate(${x} ${y}) scale(${k})`, d: 'M0-96c9 22 14 44 12 76-1 12-5 18-12 20-7-2-11-8-12-20-2-32 3-54 12-76z', fill: '#2f6b55' });
-const walker = (x, y, k, shirt, hair, bag) => s('g', { transform: `translate(${x} ${y}) scale(${k})` },
-  s('path', { d: 'M-5-22-8 0h4l4-14L4 0h4L5-22z', fill: '#33475b' }),
-  bag && s('rect', { x: 3, y: -42, width: 8, height: 17, rx: 3, fill: bag }),
-  s('path', { d: 'M-7-20v-17c0-5 3-8 7-8s7 3 7 8v17z', fill: shirt }),
-  s('circle', { cx: 0, cy: -51, r: 6, fill: SKIN[1] }),
-  s('path', { d: 'M-6.500-50c-1-11 14-11 13 0-3-3-9-3-13 0z', fill: hair }));
-export function campus() {
-  const win = (x, y) => [s('rect', { x, y, width: 26, height: 34, rx: 2, fill: '#9fc3de' }), s('path', { d: `M${x} ${y + 34}V${y + 10}L${x + 16} ${y}h10z`, fill: '#c3dcee' }), s('path', { d: `M${x + 13} ${y}v34M${x} ${y + 17}h26`, stroke: '#f6efe4', 'stroke-width': 2 })];
-  const label = (y, size, text, weight = 600) => s('text', { x: 320, y, 'text-anchor': 'middle', 'font-size': size, 'font-weight': weight, fill: '#fff' }, text);
-  return s('svg.ez-campus', { viewBox: '0 86 640 272', preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Drawing of the Department of Computer Science, COMSATS University Islamabad, Attock Campus' },
-    s('rect', { width: 640, height: 420, fill: '#cfe3f2' }),
-    s('circle', { cx: 560, cy: 124, r: 20, fill: '#f6d98a' }),
-    s('path', { d: 'M50 136c4-13 22-15 28-4 8-6 22-2 22 8H46c-3 0-1-4 4-4zM158 116c4-11 18-12 23-3 7-5 18-2 18 7h-45c-2 0-1-4 4-4z', fill: '#fff' }),
-    s('path', { d: 'M0 236c50-40 86-46 130-26 46-44 92-50 142-12 60-40 110-36 160 4 44-30 90-34 208 22v90H0z', fill: '#a9bfb4' }),
-    s('path', { d: 'M0 262c90-26 180-30 320-22s230 2 320 20v160H0z', fill: '#8fb68a' }),
-    // wings
-    [92, 400].map((x) => [
-      s('rect', { x, y: 168, width: 148, height: 142, fill: '#d9a988' }),
-      s('path', { d: `M${x} 168h148v10H${x}zM${x} 238h148v7H${x}z`, fill: '#f6efe4' }),
-      [0, 1, 2].map((i) => [win(x + 16 + i * 45, 192), win(x + 16 + i * 45, 258)])]),
-    // middle block with the name
-    s('rect', { x: 232, y: 136, width: 176, height: 174, fill: '#c98f6c' }),
-    s('path', { d: 'M224 136 320 96l96 40z', fill: '#8e4a34' }),
-    s('path', { d: 'M248 131 320 102l72 29z', fill: '#a65c42' }),
-    s('rect', { x: 240, y: 146, width: 160, height: 60, rx: 4, fill: '#1d4f91' }),
-    label(165, 12.5, 'COMSATS University', 700), label(180, 11, 'Attock Campus'), label(197, 11, 'Computer Science'),
-    [252, 278, 350, 376].map((x) => s('rect', { x, y: 222, width: 12, height: 80, fill: '#f6efe4' })),
-    s('path', { d: 'M296 302v-52c0-13 11-24 24-24s24 11 24 24v52z', fill: '#24405f' }),
-    s('path', { d: 'M320 228v74M300 262h40', stroke: '#6f93b8', 'stroke-width': 2 }),
-    s('path', { d: 'M240 302h160v6H240zM230 308h180v6H230zM220 314h200v6H220z', fill: '#efe5d6' }),
-    // path, flag, trees and students
-    s('path', { d: 'M286 320h68l76 100H210z', fill: '#eadfcd' }),
-    s('path', { d: 'M446 318V92', stroke: '#7d8894', 'stroke-width': 3 }),
-    s('path', { d: 'M448 94h50v32h-50z', fill: '#0b6b45' }), s('path', { d: 'M448 94h12v32h-12z', fill: '#fff' }),
-    s('path', { d: 'M486 103a9 9 0 1 0 2 13 7.500 7.500 0 1 1-2-13z', fill: '#fff' }), s('circle', { cx: 486, cy: 106, r: 1.8, fill: '#fff' }),
-    cypress(76, 322, 1.15), cypress(566, 322, 1.15), tree(34, 336, 1.2, '#4c8c62'), tree(610, 340, 1.3, '#4c8c62'), tree(206, 338, 0.72, '#5f9d6a'), tree(434, 342, 0.72, '#5f9d6a'),
-    walker(282, 350, 0.9, SHIRT[0], HAIR[0], '#c08a2b'), walker(303, 352, 0.9, SHIRT[1], SCARF[1]), walker(366, 342, 0.8, SHIRT[2], HAIR[1], '#4d6a86'));
 }
 
 // ------------------------------------------------------------------ photos

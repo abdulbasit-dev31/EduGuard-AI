@@ -56,7 +56,8 @@
 .ez-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .easy .ez-hero-actions .btn { height: 42px; padding: 0 18px; font-size: 1rem; }
 .ez-hero figure { margin: 0; position: relative; min-height: clamp(236px, 39vh, 380px); }
-.ez-hero figure img, .ez-campus { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ez-hero figure img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ez-hero .ez-dept { object-position: 50% 40%; }
 .ez-hero figcaption { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 5px; background: rgba(255, 255, 255, .9); font-size: .76rem; color: var(--ink-2); }
 .easy .ez-title { margin: 18px 0 10px; font-size: 1.12rem; }
 .ez-answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -527,4 +528,40 @@
   .ez-way .pic { grid-row: 1 / 3; }
   .ez-way .v { grid-column: 3; grid-row: 1; }
   .ez-way div span { white-space: normal; }
+}
+
+/* --------------------------------------------------------------- how good is it: the chart first */
+.ez-bench-top { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.ez-bench-bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: stretch; }
+.ez-bench-top > *, .ez-bench-bottom > * { margin: 0 !important; }
+.ez-truthcard .ez-card-head { margin-bottom: 6px; }
+.ez-racecard .ez-rows { margin-bottom: 4px; }
+button.ez-pick { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.ez-pick[aria-pressed="true"] { background: var(--accent-soft); }
+button.ez-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ez-score .ez-huge { font-size: 1.9rem; }
+.ez-score .ez-huge + .ez-people { margin: 10px 0 10px; }
+@media (max-height: 715px) and (min-width: 1001px) {
+  .ez-bench-bottom .ez-card { padding-top: 10px; padding-bottom: 10px; }
+  .ez-bench-bottom .ez-card-head { margin-bottom: 6px; }
+  .ez-score .ez-huge + .ez-people { margin: 6px 0; max-width: 380px !important; }
+  .ez-bench-bottom .ez-two .ez-fact { padding: 7px 12px; }
+  .ez-bench-bottom .ez-wrong { margin-top: 8px; gap: 6px; }
+  .ez-bench-bottom .ez-wrong svg { width: 32px; height: 32px; }
+  .ez-truthcard .tl-plot { margin-top: 2px; }
+  .ez-truthcard, .ez-racecard { padding-top: 10px; padding-bottom: 8px; }
+  .ez-truthcard .tl-read { margin-top: 0; }
+  .ez-truthcard .tl-ctl .select { min-height: 30px; }
+}
+@media (max-width: 1180px) {
+  .ez-bench-top { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  .ez-racecard .ez-row { grid-template-columns: 112px minmax(0, 1fr) 40px; gap: 8px; }
+  .tl-legend { margin-left: 0; }
+  .ez-bench-bottom .ez-row { grid-template-columns: 112px minmax(0, 1fr) 34px; gap: 8px; }
+}
+@media (max-width: 1000px) {
+  .ez-bench-top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1000px) {
+  .ez-bench-bottom { grid-template-columns: minmax(0, 1fr); }
 }

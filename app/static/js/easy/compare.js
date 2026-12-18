@@ -15,14 +15,14 @@ const head = () => easyHead('Ask 5 AIs', 'Five AIs look at the same student. Whe
 
 // How often the models were right on the test students when exactly n of 5 agreed.
 function agreementRecord(benchmarks) {
-  const { probabilities, actual } = benchmarks.test_set;
+  const { probabilities, predicted, actual } = benchmarks.test_set;
   const keys = Object.keys(probabilities);
   const out = new Map();
   actual.forEach((truth, i) => {
     const votes = new Map();
     for (const k of keys) {
       const p = probabilities[k][i];
-      const pick = CLASSES[p.indexOf(Math.max(...p))];
+      const pick = CLASSES[predicted ? predicted[k][i] : p.indexOf(Math.max(...p))]; // unrounded answer
       votes.set(pick, (votes.get(pick) || 0) + 1);
     }
     const [pick, n] = [...votes].sort((a, b) => b[1] - a[1])[0];

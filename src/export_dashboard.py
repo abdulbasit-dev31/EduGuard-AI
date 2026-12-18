@@ -328,6 +328,9 @@ def main():
             "records": [[int(v) if float(v).is_integer() else round(float(v), 4) for v in row]
                         for row in raw_test.to_numpy()],
             "probabilities": {key: np.round(probabilities[key], 3).tolist() for key in MODEL_ORDER},
+            # The answer of each model from the unrounded probabilities: rounding to 3 decimals can
+            # make two classes look tied, so the pages count with these, not with the rounded values.
+            "predicted": {key: probabilities[key].argmax(axis=1).tolist() for key in MODEL_ORDER},
         },
         "environment": {"python": platform.python_version(), "torch": torch.__version__,
                         "numpy": np.__version__, "pandas": pd.__version__, "scikit_learn": sklearn.__version__},

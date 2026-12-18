@@ -31,7 +31,7 @@ import {
   h, s, mount, append, fmt, icon, tip, bindTip, alertBox, errorAlert, toast, switchCtl,
   panel, pageHead, caption, classBadge, emptyState, skeleton, sortableTable, jsonView, copyText,
   download, toCsv, debounce, typingTarget, isDetail, CLASSES, MODEL_KEYS, HEX, classColor, classSoft,
-  modelColor, mix,
+  modelColor, mix, pageTabs, reveal,
 } from '../dom.js';
 import { hBars, linear, chartSvg, niceTicks } from '../charts.js';
 import { api } from '../api.js';
@@ -196,10 +196,14 @@ function trustStats(keys) {
       const buckets = new Map();
       ts.actual.forEach((truth, i) => {
         const counts = new Map();
-        for (const p of P) {
+        for (const [m, p] of P.entries()) {
           const row = p[i];
-          let best = 0;
-          for (let j = 1; j < row.length; j += 1) if (row[j] > row[best]) best = j;
+          // The stored answer comes from the unrounded probabilities; rounded ones can look tied.
+          let best = ts.predicted?.[keys[m]]?.[i];
+          if (best == null) {
+            best = 0;
+            for (let j = 1; j < row.length; j += 1) if (row[j] > row[best]) best = j;
+          }
           counts.set(classes[best], (counts.get(classes[best]) || 0) + 1);
         }
         const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
@@ -1542,11 +1546,18 @@ function renderResults() {
     return;
   }
   const resp = S.out.resp;
+  const verdict = verdictPanel(resp);
+  const figs = h('div.cmp-figs', probPanel(resp), latencyPanel(resp));
   mount(el.results,
-    verdictPanel(resp),
+    verdict,
     matrixPanel(resp),
-    h('div.cmp-figs', probPanel(resp), latencyPanel(resp)),
+    figs,
     el.shapHolder);
+  pageTabs(el.results, [
+    { id: 'answers', label: 'The five answers', from: verdict },
+    { id: 'chances', label: 'Chances and speed', from: figs },
+    { id: 'reasons', label: 'Reasons (SHAP)', from: el.shapHolder },
+  ], { key: 'compare' });
   renderShap();
   mount(el.apiHolder, apiPanel());
   applyHighlight();

@@ -10,7 +10,7 @@ AIC380 Deep Learning · COMSATS University Islamabad, Attock Campus · release *
 
 The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A). It loads five trained networks from `saved_models/` once, when the server starts, and never trains anything.
 
-**Two views of every screen.** The *Easy* view is the default: photos and drawings, plain words, one message per page, and one short explanation when you point at anything (on a phone, tap it). Every easy page fits a laptop screen without scrolling. The *Expert* view holds the full evidence: tables, curves, confusion matrices, timings, input fingerprints, code references and raw API JSON. The switch is at the bottom of the menu (key `D`), and the browser remembers it.
+**Two views of every screen.** The *Easy* view is the default: photos and drawings, plain words, one message per page, and one short explanation when you point at anything (on a phone, tap it). Every easy page fits a laptop screen without scrolling. The *Expert* view holds the full evidence: tables, curves, confusion matrices, timings, input fingerprints, code references and raw API JSON. It is kept simple too: each long expert screen opens on one part and shows the rest as tabs, and every note starts as one short sentence; a click on *More* opens the full technical text (figure number, method, source). The switch is at the bottom of the menu (key `D`), and the browser remembers it.
 
 | Key | Easy view | Expert view |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A)
 | `1` | **Check a student**: click a face, read the answer and its three main reasons, then try *What if…?* | Predict |
 | `2` | **Ask 5 AIs**: five models answer for the same student | Compare models |
 | `3` | **Check a class**: give it a CSV file, see who needs help first | Batch CSV |
-| `4` | **How good is it?**: 76 of 100 right, and where it fails | Benchmarks |
+| `4` | **How good is it?**: what really happened and what the AI said, student by student; 76 of 100 right | Benchmarks |
 | `5` | **Parts of the AI**: switch a part off and watch the score | Ablation study |
 | `6` | **How it works**: five steps, told with a live student | Architecture & audit |
 | `7` | **Try to break it**: 24 broken inputs in one click | Stress test |
@@ -38,7 +38,7 @@ Four more pages, under *About the project* in the menu, explain the project itse
 | **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file; the Easy version has a ready demo class of 20 invented students. |
 | **F2** Baseline vs proposed on the same input | **01 Predict** runs two models on the same validated record; **02 Compare models** runs all five. Both show that the server encoded the record once (same fingerprint for every model). |
 | **F3** Class, probability bars, latency, low-confidence warning, SHAP | Every result card. The warning appears below 0.60 confidence, a threshold chosen on the validation split. SHAP bars sit next to every prediction. |
-| **F4** Benchmarks | **04 Benchmarks**: the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, what the final training adds, the validation-only tuning grid and the error analysis. |
+| **F4** Benchmarks | **04 Benchmarks**: actual against predicted for every held-out test student (pick the model and the window of 83 students; the counts of all five models sit beside it), the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, what the final training adds, the validation-only tuning grid and the error analysis. |
 | **F5** Graceful validation | Wrong file types, empty files, missing or duplicate columns, corrupted bytes and impossible values all come back as a clear message in the page. **07 Stress test** runs 24 such cases in one click. |
 
 Two more screens support the viva: **06 Architecture & audit** (interactive tensor diagram of SG-FusionNet that can trace a real student, plus the code and weight audit with file and line numbers) and **08 System & API** (live health, start-up timeline, request log, latency probe, API reference with ready-to-run curl and PowerShell calls).
@@ -58,7 +58,7 @@ python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-full.txt
 python app/run.py                 # opens http://127.0.0.1:8000
-python -m pytest                  # 144 tests: API, dataset numbers, stress files, inference parity, decoupling, NumPy engine = PyTorch
+python -m pytest                  # 146 tests: API, dataset numbers, stress files, inference parity, decoupling, NumPy engine = PyTorch
 ```
 
 `requirements-full.txt` is everything (PyTorch, training, reports, tests). `requirements.txt` is only what the web app needs; it is the file Vercel installs (see *Live deployment* below).
@@ -77,7 +77,7 @@ Keyboard: `0` opens the start page, `1` to `8` switch screens, `D` switches Easy
 - **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
 - **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
-- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the four photos are stored in the app, so the demo works offline. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
+- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the five photos are stored in the app, so the demo works offline. `js/truthline.js` draws the actual-against-predicted chart for both views. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
 
 ### The dataset, the features and the explanations, checked
 
@@ -246,7 +246,7 @@ Every failure has the same shape, so the page can show it as a message instead o
 | | |
 | --- | --- |
 | ![Check a student](docs/screenshots/01_predict.png) **1. Check a student**: the answer, how sure it is, why, and what really happened | ![Ask 5 AIs](docs/screenshots/02_compare.png) **2. Ask 5 AIs**: a split vote, with how often such a vote was right in the past |
-| ![Check a class](docs/screenshots/03_batch.png) **3. Check a class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: the test result as 100 people, next to the four other models |
+| ![Check a class](docs/screenshots/03_batch.png) **3. Check a class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: what really happened (thick line) and what the AI said (orange line); red columns are mistakes |
 | ![Parts of the AI](docs/screenshots/05_ablation.png) **5. Parts of the AI**: the model without its attention part | ![How it works](docs/screenshots/06_architecture.png) **6. How it works**: the live mix of the two branches for one student |
 | ![Overview](docs/screenshots/09_overview.png) **Overview**: the project in one minute | ![The data](docs/screenshots/10_data.png) **The data**: who the students are and what happened to them |
 | ![The features](docs/screenshots/11_features.png) **The features**: units passed in semester 2 against the result | ![Explainable AI](docs/screenshots/12_explain.png) **Explainable AI**: the reasons for one student, added up |
@@ -299,6 +299,6 @@ python src/inference.py --model all      # command-line inference, no web server
 
 Data: UCI *Predict Students' Dropout and Academic Success* ([doi:10.24432/C5MC89](https://doi.org/10.24432/C5MC89), CC BY 4.0); attribution in `data/README.md`.
 
-Photos: all four are CC0 (public domain). The COMSATS Attock building on the start page is a drawing. Sources are listed in `app/static/img/photos/CREDITS.md`. No photo shows a recognisable face, and the student faces are drawn.
+Photos: the photo of the Department of Computer Science, COMSATS Attock, on the start page was taken by the team; it is cropped to the building and stored without camera or location data. The other four are CC0 (public domain). Sources are listed in `app/static/img/photos/CREDITS.md`. No photo shows a recognisable face, and the student faces are drawn.
 
 Release: tag **`v3.0-terminal`** (see `docs/RELEASE_v3.0-terminal.md`). Each team member commits their own part so that the Git history shows individual authorship.

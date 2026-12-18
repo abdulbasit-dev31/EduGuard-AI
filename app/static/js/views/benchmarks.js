@@ -42,11 +42,13 @@ import {
 } from '../dom.js';
 import { linear, niceTicks, chartSvg, linePath, lineChart, hBars, legend } from '../charts.js';
 import { store } from '../store.js';
+import { EXPERT_WORDS, rightCount, testStudent, truthline, WINDOW } from '../truthline.js';
 
 const PROPOSED = 'sg_fusionnet';
 // adv: the tab is only listed in Detailed mode (it still opens from a URL in Simple mode).
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'errors', label: 'Confusion & metrics' },
   { id: 'curves', label: 'ROC curves' },
   { id: 'calibration', label: 'Calibration', adv: true },
   { id: 'training', label: 'Training', adv: true },
@@ -314,7 +316,7 @@ function renderPane(id) {
   const pane = el.panes.get(id);
   const label = TABS.find((t) => t.id === id)?.label || id;
   S.hl = null;
-  if (id === 'overview') {
+  if (id === 'overview' || id === 'errors') {
     if (S.model !== PROPOSED) pane.dataset.pin = S.model;
     else delete pane.dataset.pin;
   }
@@ -351,7 +353,7 @@ function syncUrl() {
   if (!ctxRef?.isActive() || !S.bm) return;
   const p = new URLSearchParams();
   p.set('tab', S.tab);
-  if (S.tab === 'overview') {
+  if (S.tab === 'overview' || S.tab === 'errors') {
     if (S.model !== PROPOSED) p.set('model', S.model);
     if (S.cm !== 'counts') p.set('cm', S.cm);
     if (S.profile !== 'score') p.set('profile', S.profile);
@@ -379,11 +381,11 @@ function applyParams(params) {
   const cls = p.get('class');
   if (cls && CLASSES.includes(cls) && cls !== S.cls) { S.cls = cls; changed.add('curves'); }
   const model = p.get('model');
-  if (model && S.byKey.has(model) && model !== S.model) { S.model = model; changed.add('overview').add('training'); }
+  if (model && S.byKey.has(model) && model !== S.model) { S.model = model; changed.add('overview').add('errors').add('training'); }
   const cm = p.get('cm');
-  if ((cm === 'counts' || cm === 'row') && cm !== S.cm) { S.cm = cm; changed.add('overview'); }
+  if ((cm === 'counts' || cm === 'row') && cm !== S.cm) { S.cm = cm; changed.add('errors'); }
   const profile = p.get('profile');
-  if ((profile === 'score' || profile === 'delta') && profile !== S.profile) { S.profile = profile; changed.add('overview'); }
+  if ((profile === 'score' || profile === 'delta') && profile !== S.profile) { S.profile = profile; changed.add('errors'); }
   const t = p.get('t');
   if (t != null && t !== '') {
     const v = Math.round(Number(t) * 100) / 100;
@@ -459,7 +461,39 @@ function updateLede() {
 
 // ================================================================== OVERVIEW
 function paneOverview() {
-  return h('div.stack', kpiStrip(), table1Panel(), confusionPanel(), profilePanel());
+  return h('div.stack', kpiStrip(), truthPanel(), table1Panel());
+}
+
+function paneErrors() {
+  return h('div.stack', confusionPanel(), profilePanel());
+}
+
+// Actual vs predicted, student by student (the same chart as the easy view), with the five
+// models counted on the same window.
+function truthPanel() {
+  el.truth = truthline({
+    bench: S.bm, words: EXPERT_WORDS, model: S.model, height: 230,
+    onOpen: (i) => {
+      const st = testStudent(S.bm.test_set, i);
+      store.setRecord(st.record, st.source, 'truthline');
+      ctxRef?.navigate('predict');
+    },
+  });
+  const side = h('table.table.compact.bm-tl-table');
+  el.truth.on(({ model, from, to }) => {
+    if (model !== S.model) setModel(model);
+    const rows = ordered(S.bm.models).map((m) => ({ m, win: rightCount(el.truth.A, m.key, from, to), all: rightCount(el.truth.A, m.key) }));
+    mount(side,
+      h('thead', h('tr', h('th', 'Model'), h('th.r', `${from + 1}–${to}`), h('th.r', `All ${fmt.int(el.truth.A.n)}`))),
+      h('tbody', rows.map(({ m, win, all }) => h(`tr.bm-m-${m.key}${m.key === model ? '.bm-focus' : ''}`, { style: 'cursor: pointer', onclick: () => el.truth.setModel(m.key) },
+        h('td', modelCell(m)), h('td.r.num', `${win}/${to - from}`), h('td.r.num', `${all} (${fmt.pct(all / el.truth.A.n, 1)})`)))));
+  });
+  return panel({
+    cls: 'bm-tl',
+    title: 'Actual vs predicted, held-out test set',
+    sub: `One point per test student, ${WINDOW} at a time; the counts on the right are the correct predictions of each model`,
+    body: h('div.bm-tl-grid', el.truth.node, side),
+  });
 }
 
 // Correct predictions and class size of one class, read from the confusion matrix.
@@ -631,8 +665,8 @@ function table1Panel() {
     sub: techOnly(`${fmt.int(S.bm.test_rows)} held-out students, never used for training, early stopping or threshold choice`),
     actions: [h('button.btn.btn-sm.tech', { type: 'button', title: 'Download Table 1 as a CSV file', onclick: downloadTable1 }, icon('download', 15), 'CSV')],
     body: [table, h('div.bm-capbox', tcaps(TBL.master,
-      ['Underlined: best in each column. Click a model to open its confusion matrix. ', leadNote()],
-      `Stored weights of each model on the held-out test split${split}. Underlined: best in the column, highest or, for Params, Latency and the size of the train−test gap, lowest. Latency is the median one-row forward pass on one CPU thread.${underfit} Click a row to open its confusion matrix (Fig. ${FIG.confusion}); bracketed numbers open the cited study. ${leadNote() || ''}`,
+      ['Underlined: best in each column. Click a model to show it in the chart above and in Confusion & metrics. ', leadNote()],
+      `Stored weights of each model on the held-out test split${split}. Underlined: best in the column, highest or, for Params, Latency and the size of the train−test gap, lowest. Latency is the median one-row forward pass on one CPU thread.${underfit} Click a row to show that model in the chart above and in the confusion matrix (Fig. ${FIG.confusion}, next tab); bracketed numbers open the cited study. ${leadNote() || ''}`,
       'experiments/lab4_master_comparison.csv · GET /benchmarks'))],
   });
 }
@@ -650,12 +684,12 @@ function setModel(key, { scroll = false } = {}) {
   el.table1?.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('bm-focus', tr.classList.contains(`bm-m-${key}`)));
   el.cmPick?.set(key);
   renderConfusion();
-  if (S.built.has('overview')) pinModel(el.panes.get('overview'), key !== PROPOSED ? key : null);
+  for (const id of ['overview', 'errors']) if (S.built.has(id)) pinModel(el.panes.get(id), key !== PROPOSED ? key : null);
   if (S.built.has('training')) {
     if (S.tab === 'training') renderTraining();
     else S.dirty.add('training');
   }
-  if (scroll && S.tab === 'overview') el.cmPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  el.truth?.setModel(key);
   syncUrl();
 }
 
@@ -2258,6 +2292,7 @@ function paneLiterature() {
 
 const PANES = {
   overview: paneOverview,
+  errors: paneErrors,
   curves: paneCurves,
   calibration: paneCalibration,
   training: paneTraining,

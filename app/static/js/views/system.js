@@ -22,7 +22,7 @@
 import {
   h, s, mount, fmt, icon, tip, bindTip, alertBox, errorAlert, toast, segmented, switchCtl, selectCtl,
   panel, pageHead, caption, emptyState, skeleton, sortableTable, jsonView, copyText, clamp, debounce,
-  typingTarget, isDetail, MODEL_KEYS, MODEL_SHORT, HEX, modelColor, classColor,
+  typingTarget, isDetail, MODEL_KEYS, MODEL_SHORT, HEX, modelColor, classColor, pageTabs, reveal,
 } from '../dom.js';
 import { linear, chartSvg, axisBottom, niceTicks } from '../charts.js';
 import { api } from '../api.js';
@@ -1304,6 +1304,7 @@ function openEndpoint(key, { send = false, scroll = false } = {}) {
   if (prev && prev !== key) renderEndpointBody(ROUTE_INDEX.get(prev));
   renderEndpointBody(r);
   applyHighlight();
+  reveal(el.epRows.get(key)?.row);
   if (scroll) el.epRows.get(key)?.row.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
   if (send) sendEndpoint(r);
 }
@@ -2252,18 +2253,30 @@ function buildLayout(root) {
   el.timeline = h('div.sys-tl-body');
   el.runtime = h('div.sys-rt-body');
   el.sourceCtls = [];
+  const facts = buildFacts();
+  const startup = h('div.grid-2.sys-row.tech',
+    panel({ title: 'Start-up, once per process', sub: 'What the server spent before it could answer', cls: 'sys-tl-panel', body: el.timeline }),
+    panel({ title: 'Runtime', sub: 'Library versions, request outcomes, poll latency', cls: 'sys-rt-panel', body: el.runtime }));
+  const endpoints = buildEndpointsPanel();
+  const probe = buildProbePanel();
+  const log = buildLogPanel();
   mount(root,
     pageHead({ title: 'System & API', lede: LEDE, actions: [el.pollInd] }),
     el.notice,
-    buildFacts(),
+    facts,
     el.mini,
     buildDiagramPanel(),
-    h('div.grid-2.sys-row.tech',
-      panel({ title: 'Start-up, once per process', sub: 'What the server spent before it could answer', cls: 'sys-tl-panel', body: el.timeline }),
-      panel({ title: 'Runtime', sub: 'Library versions, request outcomes, poll latency', cls: 'sys-rt-panel', body: el.runtime })),
-    buildEndpointsPanel(),
-    buildProbePanel(),
-    buildLogPanel());
+    startup,
+    endpoints,
+    probe,
+    log);
+  pageTabs(root, [
+    { id: 'served', label: 'How it is served', from: facts },
+    { id: 'startup', label: 'Start-up and runtime', from: startup },
+    { id: 'endpoints', label: 'Endpoints', from: endpoints },
+    { id: 'speed', label: 'Speed test', from: probe },
+    { id: 'requests', label: 'Live requests', from: log },
+  ], { key: 'system' });
   S.built = true;
 }
 

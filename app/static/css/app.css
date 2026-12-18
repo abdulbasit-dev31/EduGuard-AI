@@ -597,3 +597,66 @@ body.detail .simple-only { display: none !important; }
 
 /* Status codes under an alert ("HTTP 422 · invalid_values") are for the viva, not the class. */
 body:not(.detail) .alert .meta { display: none; }
+
+/* --------------------------------------------------------------- what really happened vs what the AI said (truthline.js) */
+.tl-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.tl-ctl label { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: .9rem; color: var(--ink-2); }
+.tl-ctl .select { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+.tl-legend { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; margin-left: auto; font-size: .88rem; color: var(--ink-2); }
+.tl-key { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.tl-key i { display: inline-block; width: 24px; border-radius: 3px; }
+.tl-key.real i { height: 7px; background: #0a9ba3; opacity: .5; }
+.tl-key.said i { height: 2.5px; background: #e5732a; }
+.tl-plot { margin-top: 6px; }
+.tl-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tl-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tl-grid { stroke: var(--rule-2); stroke-dasharray: 3 5; }
+.tl .tl-svg text.tl-level { font: 600 17px var(--sans); fill: var(--ink-2); }
+.tl .tl-svg text.tl-tick { font: 16px var(--sans); fill: var(--ink-3); }
+.tl-brace { fill: none; stroke: var(--ink-4); }
+.tl-miss { fill: #fbe6e4; }
+.tl-real { fill: none; stroke: #0a9ba3; stroke-width: 7; stroke-opacity: .45; stroke-linejoin: round; stroke-linecap: round; }
+.tl-said { fill: none; stroke: #e5732a; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.tl-cross line { stroke: var(--ink-3); stroke-width: 1; }
+.tl-cross .r { fill: #0a9ba3; stroke: #fff; stroke-width: 2; }
+.tl-cross .s { fill: #fff; stroke: #e5732a; stroke-width: 2.5; }
+.tl-read { margin-top: 4px; min-height: 1.45em; font-size: .9rem; color: var(--ink-2); line-height: 1.45; }
+.tl-read b { color: var(--ink); }
+.tl-read .tl-ok { color: var(--ok); }
+.tl-read .tl-bad { color: var(--error); }
+.bm-tl-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; align-items: start; }
+.bm-tl-table td, .bm-tl-table th { white-space: nowrap; }
+@media (max-width: 1180px) { .bm-tl-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* --------------------------------------------------------------- long expert pages as tabs (dom.js pageTabs) */
+.page-tabbar { position: sticky; top: 0; z-index: 5; margin: -6px 0 18px; padding-top: 6px; background: var(--paper); }
+.page-tabbar button { font-size: .95rem; }
+.page-tab > :first-child { margin-top: 0; }
+
+/* --------------------------------------------------------------- expert view, kept simple
+   Where a screen has a short plain text and a long technical twin, the expert view shows the
+   short one, and a click opens the long one (figure number, method, source). Notes without a
+   short twin are cut to one line until clicked. app.js toggles .open on click. */
+body.detail :is(.lede, .section-lede, .caption):not(.open) > .simple-only { display: inline !important; }
+body.detail :is(.lede, .section-lede):not(.open) > .simple-only ~ .tech { display: none !important; }
+body.detail :is(.lede, .section-lede).open > .simple-only { display: none !important; }
+body.detail .caption:has(> .simple-only):not(.open) > :is(.tech, .fig, .source) { display: none !important; }
+body.detail .panel-sub.simple-only { display: block !important; }
+body.detail .panel-sub.simple-only ~ .panel-sub.tech { display: none !important; }
+body.detail :is(.caption, .bm-short).simple-only:not(.open) { display: block !important; }
+body.detail :is(.caption, .bm-short).simple-only:not(.open) + :is(.caption, .bm-take).tech { display: none !important; }
+body.detail :is(.caption, .bm-short).simple-only.open { display: none !important; }
+body.detail .caption:not(.open):not(.simple-only):not(:has(> .simple-only)):not(.simple-only.open + *) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;
+}
+body.detail .caption:not(.open):not(.simple-only.open + *) .source { display: none; }
+body.detail :is(.lede, .section-lede):has(> .simple-only):not(.open),
+body.detail :is(.caption, .bm-short):not(.open):not(.simple-only.open + *) { cursor: pointer; }
+body.detail :is(.caption, .bm-short).simple-only:not(.open)::after,
+body.detail .caption:not(.open):has(> .simple-only)::after,
+body.detail :is(.lede, .section-lede):has(> .simple-only):not(.open)::after { content: ' More'; color: var(--accent); font-weight: 600; white-space: nowrap; }
+body.detail .caption:not(.open):hover { color: var(--ink-2); }
+body.detail .ab-hero-body > .ab-honest-row.simple-only:not(.open) { display: block !important; cursor: pointer; }
+body.detail .ab-hero-body > .ab-honest-row.simple-only:not(.open) ~ .ab-more.tech { display: none !important; }
+body.detail .ab-hero-body > .ab-honest-row.simple-only.open { display: none !important; }
+body.detail .ab-honest-row.simple-only:not(.open) > :last-child::after { content: ' More'; color: var(--accent); font-weight: 600; }

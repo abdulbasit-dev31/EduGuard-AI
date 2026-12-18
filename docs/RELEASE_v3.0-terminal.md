@@ -13,7 +13,7 @@ This release adds the deployment layer to the Lab 3 baselines and the Lab 4 SG-F
 | Benchmark data for the Benchmarks screen | `src/export_dashboard.py` → `experiments/dashboard/benchmarks.json`, `samples/demo_students.json` |
 | Dataset, feature and explanation analysis | `src/dataset_analysis.py` → `experiments/dashboard/dataset.json`, served by `GET /dataset`; recounted in `tests/test_dataset_analysis.py` |
 | Stress-test files | `src/make_stress_samples.py` → `samples/stress_tests/` |
-| Tests | `pytest.ini`, `tests/` (144 tests) |
+| Tests | `pytest.ini`, `tests/` (146 tests) |
 | Live deployment (Vercel) | `src/numpy_runtime.py` (the same models without PyTorch), `requirements.txt` (web app only), `requirements-full.txt` (everything), `.python-version`, `vercel.json`, `tests/test_numpy_runtime.py` |
 | Documents | `README.md` (portfolio), `Final_Project_Report.pdf` / `.docx`, `docs/VIVA_GUIDE_FINAL.md`, `docs/figures/system_architecture.svg`, `docs/screenshots/` |
 
@@ -36,9 +36,16 @@ The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch ma
 - **The explanations were tested** on all 664 test students: they add up to the answer (largest gap 1.1 points), hiding the three strongest groups lowers the answer by 36.9 points against 15.0 for three random groups, and another background sample names the same strongest group for 95.9 %.
 - **Corrected:** the app said a dropout "leaves university". In this dataset a student who moves to another course or university counts too, so it now says "leaves the course without finishing".
 
+### What really happened, a simpler expert view, our department
+
+- **Actual against predicted** (`app/static/js/truthline.js`): every held-out test student as one point, with two lines, what really happened and what the chosen model said, like measured and predicted values in a forecast. Model and window (83 students) can be chosen; red columns are mistakes; pointing shows one student, clicking opens the student. It leads *How good is it?* and the Overview tab of *Benchmarks*, where the counts of all five models sit beside it.
+- **Exact answers in the export:** `test_set.predicted` holds each model's answer from the unrounded probabilities. The rounded probabilities made two TabNet students look tied, so counting from them gave 484 instead of 485 correct; the five-AI vote counts changed by one student (415 instead of 416 unanimous). Every page now counts with the exact answers, and `tests/test_dataset_analysis.py` checks that they give every confusion matrix.
+- **A simpler expert view:** Ablation, Architecture, Stress test, System and Compare are split into tabs (one part at a time instead of pages up to 6,000 pixels long); *Benchmarks* moved the confusion matrix and the score per metric into a *Confusion & metrics* tab. Notes start as one short sentence, and *More* opens the full technical text. Nothing was removed.
+- **Our department:** the start page shows a photo of the Department of Computer Science, COMSATS Attock, taken by the team (cropped to the building, saved without camera or location data), instead of the drawing.
+
 ### Smaller, with pictures
 
-- **A start page** (`app/static/js/easy/home.js`) with one question, two buttons, a drawing of the COMSATS Attock Computer Science department and a photo for each of the three answers.
+- **A start page** (`app/static/js/easy/home.js`) with one question, two buttons, a photo of the COMSATS Attock Computer Science department and a photo for each of the three answers.
 - **Every easy page fits a laptop screen without scrolling** (checked at 1536 × 690, 1366 × 620 and 1280 × 600 inside the browser, and with big text). The menu shows the start page and the three tools; the rest is folded under *About the project* and *Learn more*.
 - **Faces instead of codes.** Six example students have an invented name and a drawn face that looks sad, calm or happy with the answer. The five models are small robots. All drawings are SVG (`app/static/js/easy/art.js`).
 - **Three reasons instead of five.** The SHAP effects of the 36 fields are added up per group (they are additive, so nothing is lost); *Semester 2: passed 0 of 7 subjects* replaces a list of column names. The expert screen still shows every field.
@@ -64,7 +71,7 @@ The first Vercel build failed with `LAMBDA_SIZE_EXCEEDED`: installing PyTorch ma
 Run these from the project root; all must pass.
 
 ```bash
-python -m pytest                     # 144 passed
+python -m pytest                     # 146 passed
 python src/inference.py --model all --no-explain   # five predictions, "Decoupling check passed"
 python app/run.py                    # opens the app; 08 System shows 5 models, load_count 1
 ```

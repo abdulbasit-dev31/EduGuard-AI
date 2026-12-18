@@ -30,7 +30,7 @@
 import {
   h, s, mount, append, fmt, debounce, CLASSES, MODEL_SHORT, HEX, classColor, mix, isDetail,
   icon, tip, errorAlert, toast, segmented, switchCtl, selectCtl, pageHead, caption, kpi, tag,
-  classBadge, emptyState, skeleton, sortableTable, copyText, download, toCsv, typingTarget,
+  classBadge, emptyState, skeleton, sortableTable, copyText, download, toCsv, typingTarget, pageTabs, reveal,
 } from '../dom.js';
 import { linear, niceTicks } from '../charts.js';
 import { api } from '../api.js';
@@ -1202,6 +1202,7 @@ function select(key, { sync = true } = {}) {
 }
 
 function scrollToDiagram() {
+  reveal(el.diagramPanel);
   el.diagramPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -2428,10 +2429,16 @@ export default {
       el.diagramPanel,
       el.budgetHost,
       el.groupsHost,
-      h('h2.section.ar-audit-title', 'Code and weight audit'),
+      el.auditTitle = h('h2.section.ar-audit-title', 'Code and weight audit'),
       el.auditSimple,
       el.auditLede,
       el.auditHost);
+    pageTabs(root, [
+      { id: 'diagram', label: 'The network', from: el.diagramPanel },
+      { id: 'parameters', label: 'Where the parameters are', from: el.budgetHost },
+      { id: 'groups', label: 'The 8 groups', from: el.groupsHost },
+      { id: 'audit', label: 'Code and weight audit', from: el.auditTitle },
+    ], { key: 'architecture' });
     renderTraceBar();
     await loadAll();
     renderAll();
@@ -2450,7 +2457,10 @@ export default {
     const area = p.get('area');
     if (area && S.data.audit) {
       const match = [...new Set((S.data.audit.code_map || []).map((c) => c.area))].find((a) => slug(a) === slug(area));
-      if (match) setArea(match);
+      if (match) {
+        setArea(match);
+        reveal(el.auditHost);
+      }
     }
     const trace = p.get('trace');
     if (trace === '1' && !S.trace) setTrace(true, { sync: false });

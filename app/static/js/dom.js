@@ -411,6 +411,51 @@ export function tabs(items, active, onChange) {
   return el;
 }
 
+// pageTabs(root, groups, {key}): a long page shown as tabs, one part at a time.
+// groups: [{id, label, from}], where `from` is the top-level child of root that starts the
+// part; everything up to the next part's `from` belongs to it. Children before the first part
+// stay above the tabs. The chosen tab is remembered per key for the session.
+// reveal(node) opens the tab that holds node (for code that scrolls to something).
+const pageTabMemory = new Map();
+export function pageTabs(root, groups, { key } = {}) {
+  const head = root.querySelector(':scope > .page-head');
+  const kids = [...root.children].filter((c) => c !== head);
+  const parts = groups.filter((g) => g.from && kids.includes(g.from));
+  if (parts.length < 2) return null;
+  const starts = parts.map((g) => kids.indexOf(g.from));
+  const spot = document.createComment('tabs');
+  root.insertBefore(spot, kids[starts[0]]);
+  const panes = new Map();
+  parts.forEach((g, i) => {
+    const pane = h('div.page-tab', { role: 'tabpanel', 'data-tab': g.id, 'aria-label': g.label });
+    pane.append(...kids.slice(starts[i], i + 1 < parts.length ? starts[i + 1] : kids.length));
+    panes.set(g.id, pane);
+  });
+  let active = parts.some((g) => g.id === pageTabMemory.get(key)) ? pageTabMemory.get(key) : parts[0].id;
+  const show = (id) => {
+    if (!panes.has(id)) return;
+    active = id;
+    if (key) pageTabMemory.set(key, id);
+    bar.set(id);
+    panes.forEach((pane, k) => { pane.hidden = k !== id; });
+    window.dispatchEvent(new Event('resize'));
+  };
+  const bar = tabs(parts.map((g) => ({ id: g.id, label: g.label })), active, show);
+  bar.classList.add('page-tabbar');
+  bar.setAttribute('aria-label', 'Parts of this page');
+  spot.replaceWith(bar, h('div.page-tabs', [...panes.values()]));
+  root.addEventListener('page-reveal', (evt) => {
+    const pane = evt.target instanceof Element ? evt.target.closest('.page-tab') : null;
+    if (pane?.hidden) show(pane.dataset.tab);
+  });
+  show(active);
+  return { show, bar, active: () => active };
+}
+
+export function reveal(node) {
+  node?.dispatchEvent(new CustomEvent('page-reveal', { bubbles: true }));
+}
+
 // selectCtl([{value, label, group?, disabled?}], value, onChange, attrs)
 export function selectCtl(options, value, onChange, attrs = {}) {
   const el = h('select.select', { ...attrs, onchange: () => onChange?.(el.value) });
