@@ -3,18 +3,17 @@
 // All numbers come from GET /dataset: the bars count all 4,424 students, the use is the mean
 // absolute SHAP value over the 664 test students.
 
-import { h, mount, fmt, icon, panel, sortableTable, CLASSES } from '../dom.js';
+import { h, mount, fmt, icon, CLASSES } from '../dom.js';
 import { GROUPS, card, easyHead, fieldWords, labelOf, loadInto, outcomeIcon } from './kit.js';
 
 const FEW = 50; // smaller parts are drawn, but the sentence under the chart leaves them out
 const MIXED = 'All others';
-const KIND = { grade20: 'grade, 0 to 20', grade200: 'grade, 0 to 200', order: 'rank', rate: 'rate, %', age: 'years' };
 const LINK = [[0.295, 'Strong link', 'strong'], [0.145, 'Some link', 'some'], [0, 'Weak link', 'weak']]; // Cramér's V
 
 const S = { data: null, group: 'Sem-2', field: null };
 const el = { groups: new Map() };
 
-const head = () => easyHead('The features', 'A feature is one detail about a student. The AI reads 36 of them, in 8 groups.');
+const head = (facts) => easyHead('The features', 'A feature is one detail about a student. The AI reads 36 of them, in 8 groups.', facts);
 const perHundred = (part, i) => Math.round((part.outcomes[i] / part.n) * 100);
 const inGroup = (short) => S.data.fields.filter((f) => f.group === short).sort((a, b) => b.shap - a.shap);
 
@@ -77,32 +76,6 @@ function choose(group, field) {
   drawChart();
 }
 
-// ------------------------------------------------------------------ expert view only
-function table() {
-  const open = (f) => {
-    choose(f.group, f.name);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  const columns = [
-    { key: 'name', label: 'Feature (UCI name)', render: (f) => h('span', { title: fieldWords(f.name).tip }, f.name) },
-    { key: 'group', label: 'Group' },
-    { key: 'kind', label: 'Type', format: (v) => KIND[v] || v },
-    { key: 'distinct', label: 'Values', align: 'r' },
-    { key: 'range', label: 'Min / median / max', sort: false, render: (f) => h('span.num', f.range ? [f.range[0], f.range[1], f.range[3]].map(fmt.value).join(' / ') : 'codes') },
-    { key: 'link', label: 'Cramér’s V', align: 'r', title: 'Link between the parts in the chart and the outcome, all 4,424 students: 0 none, 1 perfect', format: (v) => fmt.num(v, 2) },
-    { key: 'shap', label: 'Mean |SHAP|', align: 'r', title: 'Mean absolute SHAP value for the predicted class, 664 test students', format: (v) => fmt.num(v, 3) },
-    { key: 'permutation_f1', label: 'F1 loss if shuffled', align: 'r', title: 'Permutation importance: mean drop of the test Macro-F1 over 30 shuffles', format: (v) => fmt.signed(v, 3) },
-    { key: 'dropout_direction', label: 'Value vs P(Dropout)', align: 'r', title: 'Rank correlation between the value and its SHAP value for Dropout. Negative: a higher value lowers the chance of Dropout in our model', sortValue: (f) => f.dropout_direction ?? 0, format: (v) => (v == null ? '–' : fmt.signed(v, 2)) },
-  ];
-  return h('div.tech.ez-tech', panel({
-    title: 'All 36 features', sub: 'Click a column to sort; click a row to see its chart. No feature has missing values.', flush: true,
-    body: sortableTable({ columns, rows: S.data.fields, compact: true, initialSort: { key: 'shap', dir: 'desc' }, onRowClick: open }),
-    foot: [
-      h('span', 'SHAP and shuffling agree on the strongest features and differ on the small ones: features that say the same thing share their importance, so shuffling one of them alone changes little. The last column is the effect inside the model while the other features stay in place, so its sign can differ from the chart.'),
-      h('span', 'Features that go together the most (Spearman): ', S.data.dataset.related_pairs.map((p) => `${p.a} and ${p.b} ${fmt.num(p.rank_correlation, 2)}`).join('; '), '.')],
-  }));
-}
-
 function apply(params) {
   const group = params?.get('group');
   if (GROUPS[group]) choose(group, params.get('field'));
@@ -119,10 +92,15 @@ export default {
       el.groups.set(short, b);
       return b;
     });
-    mount(root, head(),
+    const top = (key) => S.data.fields.reduce((a, f) => (f[key] > a[key] ? f : a));
+    const short = (name) => name.replace('Curricular units ', 'CU ');
+    mount(root, head([
+      ['Features', `${S.data.dataset.features} in ${Object.keys(GROUPS).length} groups`],
+      ['Top Cramér’s V', `${short(top('link').name)} ${fmt.num(top('link').link, 2)}`],
+      ['Top mean |SHAP|', `${short(top('shap').name)} ${fmt.num(top('shap').shap, 3)}`],
+    ]),
       h('div.ez-tabs', { role: 'group', 'aria-label': 'Choose a group' }, tabs),
-      h('div.ez-feature', el.list, el.chart),
-      table());
+      h('div.ez-feature', el.list, el.chart));
     choose(S.group);
   },
 

@@ -23,12 +23,12 @@ def test_index_and_static_files(client):
     assert page.status_code == 200 and "EduGuard" in page.text
     for path in ("/static/js/app.js", "/static/css/app.css", "/static/css/easy.css", "/favicon.ico"):
         assert client.get(path).status_code == 200, path
-    for screen in ("predict", "compare", "batch", "benchmarks", "ablation", "architecture", "stress", "system"):
-        for version in ("easy", "views"):
-            assert client.get(f"/static/js/{version}/{screen}.js").status_code == 200, (version, screen)
+    for page in ("home", "overview", "data", "architecture", "predict", "compare", "batch", "benchmarks", "ablation",
+                 "stress", "features", "explain", "system"):
+        assert client.get(f"/static/js/easy/{page}.js").status_code == 200, page
     for path in ("js/easy/home.js", "js/easy/art.js", "js/easy/kit.js"):
         assert client.get(f"/static/{path}").status_code == 200, path
-    for photo in ("leaving", "studying", "graduates", "hall"):
+    for photo in ("leaving", "studying", "graduates", "hall", "department"):
         image = client.get(f"/static/img/photos/{photo}.webp")
         assert image.status_code == 200 and image.content[8:12] == b"WEBP", photo
 

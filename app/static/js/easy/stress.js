@@ -1,5 +1,5 @@
-// Try to break it: one button sends 24 bad or strange inputs, the same ones the expert screen
-// uses (bench.js). A test passes when the app answers with a clear message or a careful answer.
+// Try to break it: one button sends 24 bad or strange inputs, the prepared files and requests
+// of bench.js. A test passes when the app answers with a clear message or a careful answer.
 
 import { h, mount, fmt, icon, toast, errorAlert } from '../dom.js';
 import { asApiError, buildCases, cleanRecord, evaluate, prepare } from '../bench.js';
@@ -20,7 +20,7 @@ const NAMES = {
 const S = { cases: [], base: null, results: new Map(), open: null, running: false };
 const el = { tests: new Map() };
 
-const head = () => easyHead('Try to break it', 'We send broken files and impossible numbers. The app should explain the problem and never crash.');
+const head = (facts) => easyHead('Try to break it', 'We send broken files and impossible numbers. The app should explain the problem and never crash.', facts);
 
 const ICONS = { pass: 'ok', fail: 'error', running: 'clock' };
 
@@ -126,7 +126,12 @@ export default {
     el.run = h('button.btn.btn-primary', { type: 'button', 'data-tip': 'Run all tests|Sends all 24 tests, one after another. Takes a few seconds.', onclick: runAll }, icon('play', 17), `Run all ${S.cases.length} tests`);
     el.message = h('div', { style: { scrollMargin: '80px 0 20px' } });
     for (const c of S.cases) el.tests.set(c.id, h('button.ez-test', { type: 'button', 'data-tip': `${NAMES[c.id] || c.title}|Click to send it and see the answer.`, onclick: () => open(c) }));
-    mount(root, head(),
+    const files = S.cases.filter((c) => c.kind === 'file').length;
+    mount(root, head([
+      ['Cases', `${files} files + ${S.cases.length - files} JSON`],
+      ['Answers', '200 400 404 413 415 422'],
+      ['Files', 'GET /stress', { href: '/stress' }],
+    ]),
       h('section.ez-card.ez-test-head', el.run, el.score, h('div', el.say, h('div.ez-meter', el.bar))),
       h('div.ez-lab',
         card({ title: `${S.cases.length} tests`, tip: 'The tests|A green tick means the app handled it safely.' }, h('div.ez-tests', [...el.tests.values()])),

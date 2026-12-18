@@ -4,44 +4,38 @@
 
 AIC380 Deep Learning · COMSATS University Islamabad, Attock Campus · release **`v3.0-terminal`** (Lab Terminal). Earlier releases: `v1.0-lab3` (data pipeline and four baselines), `v2.0-lab4` (proposed model, ablation, unified comparison).
 
-![The start page: one question, two buttons, and the three answers the AI can give](docs/screenshots/00_home.png)
+![The start page: one question, a photo of our department, and the three answers the AI can give](docs/screenshots/00_start.png)
 
 ## What the web app does
 
 The app is a FastAPI backend plus a plain HTML/CSS/JavaScript frontend (Track A). It loads five trained networks from `saved_models/` once, when the server starts, and never trains anything.
 
-**Two views of every screen.** The *Easy* view is the default: photos and drawings, plain words, one message per page, and one short explanation when you point at anything (on a phone, tap it). Every easy page fits a laptop screen without scrolling. The *Expert* view holds the full evidence: tables, curves, confusion matrices, timings, input fingerprints, code references and raw API JSON. It is kept simple too: each long expert screen opens on one part and shows the rest as tabs, and every note starts as one short sentence; a click on *More* opens the full technical text (figure number, method, source). The switch is at the bottom of the menu (key `D`), and the browser remembers it.
+**One story, nine pages.** The menu lists the pages in the order of a presentation. Every page fits a laptop screen without scrolling, and **Next** at the top right goes to the next one (so do `Page Down` and a presenter's clicker; `Page Up` goes back). Point at anything for a one-sentence explanation; on a phone, tap it.
 
-| Key | Easy view | Expert view |
-| --- | --- | --- |
-| `0` | **Home**: what the app is for, and the three answers it can give | (the same page) |
-| `1` | **Check a student**: click a face, read the answer and its three main reasons, then try *What if…?* | Predict |
-| `2` | **Ask 5 AIs**: five models answer for the same student | Compare models |
-| `3` | **Check a class**: give it a CSV file, see who needs help first | Batch CSV |
-| `4` | **How good is it?**: what really happened and what the AI said, student by student; 76 of 100 right | Benchmarks |
-| `5` | **Parts of the AI**: switch a part off and watch the score | Ablation study |
-| `6` | **How it works**: five steps, told with a live student | Architecture & audit |
-| `7` | **Try to break it**: 24 broken inputs in one click | Stress test |
-| `8` | **Behind the scenes**: the trip of one request, and a speed test | System & API |
+| Key | Page | What it shows | Expert name |
+| --- | --- | --- | --- |
+| `0` | **Start** | One question, a photo of our department, and the three answers the AI can give | Start |
+| `1` | **The project** | Of 100 students, 32 left without finishing; the idea; the five steps from the data to the reasons | Overview |
+| `2` | **The data** | Who the 4,424 students are, what happened to them, how they were shared out, whether the file is clean | Dataset |
+| `3` | **How it works** | SG-FusionNet in five steps, told with a live student | Model: SG-FusionNet |
+| `4` | **Check a student** | Click a face: the answer, how sure it is, the three main reasons, and *What if…?* sliders | Live prediction |
+| `5` | **Ask 5 AIs** | The same student through our model and the four baselines | Baselines vs proposed |
+| `6` | **Check a class** | A CSV file in, the students who need help first out (a demo class of 20 is ready) | Batch CSV |
+| `7` | **How good is it?** | What really happened and what the AI said for every test student; 76 of 100 right | Benchmarks |
+| `8` | **Parts of the AI** | Switch one part off and watch the score (the ablation study) | Ablation study |
+| `9` | **Try to break it** | 24 broken files and impossible values in one click; never a crash | Stress test |
 
-Four more pages, under *About the project* in the menu, explain the project itself. They are the same page in both views; the Expert view adds the full tables below.
+*More* holds three extra pages: **The features** (the 36 details and what happened to the students with each value), **Explainable AI** (the reasons for one student, added up, and three checks of the reasons) and **Behind the scenes** (one request followed from the screen to the model and back, and a speed test).
 
-| Page | What it answers |
+**Easy and Expert.** It is the same nine pages in both views. The Expert view (the switch at the bottom of the menu, key `D`) uses the technical names (Enrolled, SG-FusionNet, Macro-F1, SHAP) and puts a short row of key numbers under each title, with links to the JSON they come from (`/benchmarks`, `/dataset`, `/audit`, `/health`, `/stress`). On *Check a student* it also shows the time of every answer and a box to type any value into any of the 36 fields. The full tables are in this README, in `Final_Project_Report.pdf` and behind those JSON links.
+
+| Lab Terminal feature | Where to see it |
 | --- | --- |
-| **Overview** | The whole project on one screen: the problem (32 of 100 students left), the idea, and the five steps from the data to the reasons |
-| **The data** | Who the 4,424 students are, what happened to them, how they were shared out (learning, practice test, final exam), and whether the data is clean |
-| **The features** | All 36 details in their 8 groups: choose one and see what happened to the students with each value, and how much our AI uses it |
-| **Explainable AI** | The reasons for one student, from the average answer to this student's answer, plus three checks of the reasons and one warning |
-
-| Lab Terminal feature | Where to see it (Expert view names) |
-| --- | --- |
-| **F1** Raw input with live inference | **01 Predict**: *What if?* sliders for the fields a teacher asks about (units passed, grades, fees, scholarship, debt, age) re-run the model while you drag (about 20 ms without SHAP, full answer with SHAP on release); each slider track is coloured by the answer at every value. *All 36 fields* has the full form in 8 groups. **03 Batch CSV** takes a whole file; the Easy version has a ready demo class of 20 invented students. |
-| **F2** Baseline vs proposed on the same input | **01 Predict** runs two models on the same validated record; **02 Compare models** runs all five. Both show that the server encoded the record once (same fingerprint for every model). |
-| **F3** Class, probability bars, latency, low-confidence warning, SHAP | Every result card. The warning appears below 0.60 confidence, a threshold chosen on the validation split. SHAP bars sit next to every prediction. |
-| **F4** Benchmarks | **04 Benchmarks**: actual against predicted for every held-out test student (pick the model and the window of 83 students; the counts of all five models sit beside it), the five-model table, confusion matrices, ROC/PR curves, calibration, training curves, seed robustness, bootstrap tests, model specs. **05 Ablation study**: variants A to E over 5 seeds, what the final training adds, the validation-only tuning grid and the error analysis. |
-| **F5** Graceful validation | Wrong file types, empty files, missing or duplicate columns, corrupted bytes and impossible values all come back as a clear message in the page. **07 Stress test** runs 24 such cases in one click. |
-
-Two more screens support the viva: **06 Architecture & audit** (interactive tensor diagram of SG-FusionNet that can trace a real student, plus the code and weight audit with file and line numbers) and **08 System & API** (live health, start-up timeline, request log, latency probe, API reference with ready-to-run curl and PowerShell calls).
+| **F1** Raw input with live inference | **4 Check a student**: the sliders re-run the model while you drag; in the Expert view *Type any value* sends any value for any of the 36 fields. **6 Check a class** takes a whole CSV file. |
+| **F2** Baseline vs proposed on the same input | **5 Ask 5 AIs**: the record is validated and encoded once, then SG-FusionNet and the four Lab 3 baselines answer. |
+| **F3** Class, probability bars, latency, low-confidence warning, SHAP | **4 Check a student**: the answer, the three chances as bars, *Not sure* below 0.60 (chosen on the validation split), the three strongest SHAP reasons, and the time in ms (Expert). |
+| **F4** Benchmarks | **7 How good is it?**: actual against predicted for every test student and each of the five models, the comparison of the five, and the key metrics (Expert). **8 Parts of the AI**: the ablation over 5 seeds. |
+| **F5** Graceful validation | **9 Try to break it** runs 24 bad inputs (15 files, 9 requests) in one click; *Type any value* (Expert) and **6 Check a class** take an examiner's own value or file. Every error is a clear message, never a traceback. |
 
 ## Run it
 
@@ -67,7 +61,7 @@ python -m pytest                  # 146 tests: API, dataset numbers, stress file
 
 On the easy pages the class *Enrolled* is called *Still studying* (point at it to see the official name), and the 36 SHAP effects are added up per group of fields, so that three plain reasons are enough.
 
-Keyboard: `0` opens the start page, `1` to `8` switch screens, `D` switches Easy / Expert, `P` toggles big text (for a projector), `?` opens the help, `Ctrl+Enter` re-runs a prediction in the Expert view.
+Keyboard: `Page Down` / `Page Up` next and previous page, `0` the start page, `1` to `9` a page of the story, `D` Easy / Expert, `P` big text (for a projector), `?` help.
 
 ## How it is built
 
@@ -77,7 +71,7 @@ Keyboard: `0` opens the start page, `1` to `8` switch screens, `D` switches Easy
 - **`src/inference.py`** is the only bridge to the models. All five networks share one fitted preprocessor, so the baseline and the proposed model always see the same 129 encoded columns.
 - **`src/input_validation.py`** checks the 36 fields: impossible values are errors (HTTP 422, the field is named), unusual but possible values are warnings (HTTP 200, shown next to the prediction).
 - **`src/numpy_runtime.py`** runs the same five networks with NumPy only, for the live deployment where PyTorch does not fit (next section). Locally the server uses PyTorch.
-- **`app/static/`** has no framework and no CDN. The easy screens are in `js/easy/` and the expert screens in `js/views/`; both run the same 24 stress tests (`bench.js`) and the same slider rules (`whatif.js`). Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the five photos are stored in the app, so the demo works offline. `js/truthline.js` draws the actual-against-predicted chart for both views. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
+- **`app/static/`** has no framework and no CDN. Every page is one file in `js/easy/`, used by both views; `app.js` holds the menu, the story order and the Back / Next buttons, `bench.js` the 24 stress tests and `whatif.js` the slider rules. Every chart and drawing is SVG or CSS written by hand (`js/easy/art.js` draws the student faces and the robots), and the five photos are stored in the app, so the demo works offline. `js/truthline.js` draws the actual-against-predicted chart for both views. Each explanation is a `data-tip` text that `help.js` shows on hover, keyboard focus or tap.
 
 ### The dataset, the features and the explanations, checked
 
@@ -112,7 +106,7 @@ The web app is deployed on Vercel as one Python function (`app/main.py`), built 
 | `.python-version` | Python 3.13 on Vercel |
 | `vercel.json` | leaves data, docs, tests, figures, logs, ablation checkpoints and PDFs out of the function |
 
-The engine is picked when the server starts: PyTorch if PyTorch and scikit-learn are installed, otherwise NumPy; `EDUGUARD_BACKEND=numpy` or `torch` forces one. To try the deployed setup locally: `set EDUGUARD_BACKEND=numpy` (PowerShell: `$env:EDUGUARD_BACKEND="numpy"`), then `python app/run.py`. Screen 08 (Expert) shows which engine answered. Differences on Vercel: the first request after an idle period starts the function (a few seconds; the models load in about 0.6 s), and an uploaded CSV may be at most 4.5 MB.
+The engine is picked when the server starts: PyTorch if PyTorch and scikit-learn are installed, otherwise NumPy; `EDUGUARD_BACKEND=numpy` or `torch` forces one. To try the deployed setup locally: `set EDUGUARD_BACKEND=numpy` (PowerShell: `$env:EDUGUARD_BACKEND="numpy"`), then `python app/run.py`. `GET /health` shows which engine answered. Differences on Vercel: the first request after an idle period starts the function (a few seconds; the models load in about 0.6 s), and an uploaded CSV may be at most 4.5 MB.
 
 ### The proposed model: SG-FusionNet (53,059 parameters)
 
@@ -202,7 +196,7 @@ Attention is the component that matters most for Macro-F1. The dense branch and 
 | GET | `/health` | status, models loaded, `load_count`, checksums, forbidden-module check, request counters |
 | GET | `/models` | the five models: parameters, file, SHA-256, verified, preprocessing parity, test metrics |
 | GET | `/schema` | the 36 fields: type, allowed values, training range, semantic group |
-| GET | `/benchmarks` | every number on the Benchmarks and Ablation screens (built offline by `src/export_dashboard.py`) |
+| GET | `/benchmarks` | every number on *How good is it?* and *Parts of the AI* (built offline by `src/export_dashboard.py`) |
 | GET | `/dataset` | the dataset, its 36 features and the checked explanations (built offline by `src/dataset_analysis.py`) |
 | GET | `/samples` · `/stress` · `/template.csv` | demo students, stress-test files, an empty CSV template (`/class_demo.csv` is the demo class) |
 | GET | `/audit` | where each model block, the loss, preprocessing and weight loading live in `src/` (file and line) |
@@ -227,7 +221,7 @@ Every failure has the same shape, so the page can show it as a message instead o
 
 ## Stress tests
 
-`samples/stress_tests/` holds 15 prepared files for the "unseen stress test" in the viva; `tests/test_api.py` checks each one, and screen 07 runs them live.
+`samples/stress_tests/` holds 15 prepared files for the "unseen stress test" in the viva; `tests/test_api.py` checks each one, and *9 Try to break it* runs them live.
 
 | File | Expected answer |
 | --- | --- |
@@ -245,14 +239,13 @@ Every failure has the same shape, so the page can show it as a message instead o
 
 | | |
 | --- | --- |
-| ![Check a student](docs/screenshots/01_predict.png) **1. Check a student**: the answer, how sure it is, why, and what really happened | ![Ask 5 AIs](docs/screenshots/02_compare.png) **2. Ask 5 AIs**: a split vote, with how often such a vote was right in the past |
-| ![Check a class](docs/screenshots/03_batch.png) **3. Check a class**: the demo class, sorted by who needs help first | ![How good is it?](docs/screenshots/04_benchmarks.png) **4. How good is it?**: what really happened (thick line) and what the AI said (orange line); red columns are mistakes |
-| ![Parts of the AI](docs/screenshots/05_ablation.png) **5. Parts of the AI**: the model without its attention part | ![How it works](docs/screenshots/06_architecture.png) **6. How it works**: the live mix of the two branches for one student |
-| ![Overview](docs/screenshots/09_overview.png) **Overview**: the project in one minute | ![The data](docs/screenshots/10_data.png) **The data**: who the students are and what happened to them |
-| ![The features](docs/screenshots/11_features.png) **The features**: units passed in semester 2 against the result | ![Explainable AI](docs/screenshots/12_explain.png) **Explainable AI**: the reasons for one student, added up |
-| ![Try to break it](docs/screenshots/07_stress.png) **7. Try to break it**: 24 of 24 bad inputs handled | ![Behind the scenes](docs/screenshots/08_system.png) **8. Behind the scenes**: one request followed from the screen to the model and back |
+| ![The project](docs/screenshots/01_project.png) **1 The project**: the problem, the idea and the five steps | ![The data](docs/screenshots/02_data.png) **2 The data**: who the students are and what happened to them |
+| ![How it works](docs/screenshots/03_how_it_works.png) **3 How it works**: SG-FusionNet in five steps | ![Check a student](docs/screenshots/04_check_a_student.png) **4 Check a student**: the answer, how sure it is, why, and what really happened |
+| ![Ask 5 AIs](docs/screenshots/05_ask_5_ais.png) **5 Ask 5 AIs**: our model and the four baselines on one student | ![Check a class](docs/screenshots/06_check_a_class.png) **6 Check a class**: the demo class, who needs help first |
+| ![How good is it?](docs/screenshots/07_how_good.png) **7 How good is it?**: what really happened (thick line) and what the AI said (orange line) | ![Parts of the AI](docs/screenshots/08_parts.png) **8 Parts of the AI**: the model without its attention part |
+| ![Try to break it](docs/screenshots/09_try_to_break_it.png) **9 Try to break it**: 24 of 24 bad inputs handled | ![Expert view](docs/screenshots/10_expert_view.png) **Expert view** of *Check a student*: technical names, key numbers, *Type any value* |
 
-The screenshots show the default *Easy* view at 1440 × 720; press `D` in the app for the *Expert* view.
+The screenshots show the default *Easy* view at 1440 × 720, except the last one.
 
 ## Repository map
 

@@ -23,7 +23,7 @@ const S = { fields: null, samples: null, schema: null, record: {}, source: null,
 const el = { stops: [] };
 let ctx = null;
 
-const head = () => easyHead('How it works', 'From a student’s details to the answer, in five steps.');
+const head = (facts) => easyHead('How it works', 'From a student’s details to the answer, in five steps.', facts);
 
 function detailsBody() {
   return h('div.ez-file', studentFace(S.record, S.source, { size: 96 }), h('ul.ez-facts', SHOWN.map((n) => h('li', describe(S.fields, S.record, n)))));
@@ -121,15 +121,22 @@ async function ask() {
 export default {
   async mount(root, context) {
     ctx = context;
-    [S.schema, S.samples] = await loadInto(root, head, ['schema', 'samples']);
+    let b;
+    [S.schema, S.samples, b] = await loadInto(root, head, ['schema', 'samples', 'benchmarks']);
+    const ours = b.models.find((m) => m.key === OURS);
     S.fields = fieldIndex(S.schema);
     const strip = studentStrip(S.samples, (err) => toast(err.message, 'error'));
     el.stage = h('div.ez-stage', { 'aria-live': 'polite' });
     el.play = h('button.btn.btn-primary', { type: 'button', onclick: play });
-    el.back = h('button.btn', { type: 'button', onclick: () => go(S.step - 1) }, icon('back', 17), 'Back');
-    el.next = h('button.btn', { type: 'button', onclick: () => go(S.step + 1) }, 'Next', icon('arrow', 17));
+    el.back = h('button.btn', { type: 'button', onclick: () => go(S.step - 1) }, icon('back', 17), 'Previous step');
+    el.next = h('button.btn', { type: 'button', onclick: () => go(S.step + 1) }, 'Next step', icon('arrow', 17));
     el.stops = STEPS.map((st, i) => h('button.ez-stop', { type: 'button', 'data-tip': st.tip, onclick: () => go(i) }, h('span.pic', icon(st.icon, 21)), `${i + 1}. ${st.name}`));
-    mount(root, head(), strip.node,
+    mount(root, head([
+      ['Input', `[B, ${b.dataset.encoded_features}] → 8 tokens + CLS`],
+      ['Attention', '2 blocks · 4 heads · gate'],
+      ['Params', fmt.int(ours.params)],
+      ['Code', 'GET /audit', { href: '/audit' }],
+    ]), strip.node,
       h('section.ez-card', h('div.ez-path', el.stops), el.stage, h('div.ez-nav', el.play, h('span.spacer'), el.back, el.next)));
     strip.sync();
     store.on('record', () => {

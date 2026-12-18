@@ -5,13 +5,13 @@ import { h, mount, fmt, icon, toast, errorAlert, skeleton, CLASSES } from '../do
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { ROBOT, robot } from './art.js';
-import { MODEL_HELP, OURS, WORDS, actualOf, currentStudent, easyHead, helpDot, loadInto, outcomeTag, studentName, studentStrip, truthLine } from './kit.js';
+import { MODEL_HELP, OURS, WORDS, modelName, actualOf, currentStudent, easyHead, helpDot, loadInto, outcomeTag, studentName, studentStrip, truthLine } from './kit.js';
 
 const S = { samples: null, agreed: null, seq: 0, stale: false };
 const el = {};
 let ctx = null;
 
-const head = () => easyHead('Ask 5 AIs', 'Five AIs look at the same student. When they agree, you can trust the answer more.');
+const head = (facts) => easyHead('Ask 5 AIs', 'Five AIs look at the same student. When they agree, you can trust the answer more.', facts);
 
 // How often the models were right on the test students when exactly n of 5 agreed.
 function agreementRecord(benchmarks) {
@@ -56,7 +56,7 @@ function voter(r) {
   const low = r.uncertainty?.low_confidence;
   return h(`div.ez-vote.o-${r.prediction}${ours ? '.ours' : ''}`, { 'data-tip': MODEL_HELP[r.model], tabindex: '0' },
     robot(ROBOT[r.model], { size: 66, star: ours }),
-    h('b', ours ? 'Our AI' : r.model_name),
+    h('b', ours ? modelName(OURS) : r.model_name),
     outcomeTag(r.prediction),
     h('small', { 'data-tip': `${fmt.pct(r.confidence, 0)} sure|${WORDS.sure.split('|')[1]}` }, low ? `${fmt.pct(r.confidence, 0)}, not sure` : `${fmt.pct(r.confidence, 0)} sure`));
 }
@@ -86,7 +86,11 @@ export default {
     [S.samples] = await loadInto(root, head, ['samples']);
     const strip = studentStrip(S.samples, (err) => toast(err.message, 'error'));
     el.result = h('section.ez-card', { style: { minHeight: '280px' } }, skeleton(250));
-    mount(root, head(), strip.node, el.result);
+    mount(root, head([
+      ['Baselines', 'MLP · ResMLP · 1D-CNN · TabNet'],
+      ['Input', 'encoded once'],
+      ['API', 'POST /compare'],
+    ]), strip.node, el.result);
     strip.sync();
     store.on('record', () => {
       if (ctx.isActive()) run();

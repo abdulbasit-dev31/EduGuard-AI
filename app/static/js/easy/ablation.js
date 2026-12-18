@@ -16,7 +16,7 @@ const PARTS = [
 const S = { off: null, rows: null };
 const el = { parts: [] };
 
-const head = () => easyHead('Parts of the AI', 'Our AI has four special parts. Click one to switch it off and see what happens.');
+const head = (facts) => easyHead('Parts of the AI', 'Our AI has four special parts. Click one to switch it off and see what happens.', facts);
 
 const bar = (label, row, color, tip) => h('div.ez-row', { 'data-tip': tip, tabindex: '0' },
   h('span.name', label),
@@ -64,7 +64,13 @@ export default {
     el.out = h('div', { style: { minHeight: '124px' } });
     el.parts = PARTS.map((p) => h('button.ez-part', { type: 'button', 'aria-pressed': 'false', 'data-tip': p.tip, onclick: () => { S.off = S.off === p.variant ? null : p.variant; draw(); } },
       picture(p.art), h('b', p.name), h('span.what', p.what), h('span.state')));
-    mount(root, head(),
+    const delta = (prefix) => {
+      const row = b.ablation.multiseed.find((r) => r.variant.startsWith(prefix));
+      return row ? fmt.signed(row.delta_macro_f1_mean, 3) : '–';
+    };
+    mount(root, head([
+      ['ΔMacro-F1, 5 seeds', `attention ${delta('B')} · dense ${delta('C')} · loss ${delta('D')} · groups ${delta('E')}`],
+    ]),
       h('div.ez-parts', el.parts),
       h('div.ez-cols',
         card({ title: 'The score', tip: 'Score|Out of 100. All three results count the same. Experts call it Macro-F1.' }, el.out),

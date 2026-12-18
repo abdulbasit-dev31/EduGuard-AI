@@ -5,11 +5,11 @@
 // effect of every group is the answer. The rest is GET /dataset (src/dataset_analysis.py),
 // worked out with the same code for the 664 test students.
 
-import { h, mount, fmt, icon, panel, toast, errorAlert, skeleton, sortableTable, CLASSES } from '../dom.js';
+import { h, mount, fmt, icon, toast, errorAlert, skeleton } from '../dom.js';
 import { api } from '../api.js';
 import { store, fieldIndex } from '../store.js';
 import { MOOD } from './art.js';
-import { GROUPS, OURS, OUTCOME, card, currentStudent, easyHead, fieldWords, labelOf, loadInto, reasons, studentFace, studentName, studentStrip } from './kit.js';
+import { GROUPS, OURS, OUTCOME, card, currentStudent, easyHead, labelOf, loadInto, reasons, studentFace, studentName, studentStrip } from './kit.js';
 
 const SHOWN = 5; // groups drawn one by one; the other three are added together
 const of100 = (x) => Math.round(x * 100);
@@ -19,7 +19,7 @@ const S = { schema: null, samples: null, fields: null, why: null, record: {}, so
 const el = {};
 let ctx = null;
 
-const head = () => easyHead('Explainable AI', 'An AI should say why. Choose a student and follow the reasons.');
+const head = (facts) => easyHead('Explainable AI', 'An AI should say why. Choose a student and follow the reasons.', facts);
 
 // ------------------------------------------------------------------ this student
 // The path from the average answer to this student's answer, in whole points. "Everything
@@ -67,7 +67,6 @@ function drawWhy(res) {
         `${g.label}: ${signed(g.points)}|${effect(g)}`)),
       row('end', studentFace(S.record, S.source, { size: 30, mood: MOOD[c] }), name, null, track(0, end, 'more'), String(end),
         `The answer: ${end} of 100|The average student plus all the reasons gives the chance of “${labelOf(c)}” for this student.`)));
-  drawTables(res);
 }
 
 // ------------------------------------------------------------------ all students
@@ -96,40 +95,6 @@ function proofs() {
       'Remember|Unpaid fees may be a sign of money trouble at home. Only a talk with the student can tell.', 'warn'));
 }
 
-// ------------------------------------------------------------------ expert view only
-function drawTables(res) {
-  const per = res.explanation.per_class;
-  const rows = S.schema.groups.flatMap((g) => g.fields.map((f) => ({
-    name: f.name, group: g.short, value: S.record[f.name], ...Object.fromEntries(CLASSES.map((c) => [c, per[c].contributions[f.name]])),
-  })));
-  const columns = [
-    { key: 'name', label: 'Feature', render: (r) => h('span', { title: fieldWords(r.name).tip }, r.name) },
-    { key: 'group', label: 'Group' },
-    { key: 'value', label: 'Value', align: 'r', sort: false, format: fmt.value },
-    ...CLASSES.map((c) => ({ key: c, label: `SHAP, P(${c})`, align: 'r', sortValue: (r) => Math.abs(r[c]), format: (v) => fmt.signed(v, 4) })),
-  ];
-  const total = (c) => Object.values(per[c].contributions).reduce((a, b) => a + b, 0);
-  const { agreement, stability, deletion: hide, adds_up: sum } = S.why;
-  const check = (name, how, result) => h('tr', h('th', { scope: 'row' }, name), h('td', how), h('td.num', result));
-  mount(el.tech,
-    panel({
-      title: `All ${rows.length} SHAP values of this student`, sub: `${res.explanation.method}. Click a column to sort by size.`, flush: true,
-      body: sortableTable({ columns, rows, compact: true, initialSort: { key: res.prediction, dir: 'desc' } }),
-      foot: h('span', CLASSES.map((c) => `${c}: base ${fmt.num(per[c].base_value)} ${fmt.signed(total(c))} = ${fmt.num(per[c].base_value + total(c))}, model ${fmt.num(per[c].probability)}`).join(' · ')),
-    }),
-    panel({
-      title: 'Checks of the explanations', sub: `${S.why.students} test students, ${S.why.background_rows} background rows, ${S.why.path_steps} path points. Written by src/dataset_analysis.py.`, flush: true,
-      body: h('div.table-wrap', h('table.table.compact',
-        h('thead', h('tr', h('th', 'Property'), h('th', 'How it was measured'), h('th', 'Result'))),
-        h('tbody',
-          check('Completeness', '|base value + sum of SHAP values − probability|, all three classes', `mean ${fmt.num(sum.mean, 4)}, max ${fmt.num(sum.largest, 4)}`),
-          check('Faithfulness', `Mean drop of P(predicted class) when ${hide.groups_removed} of the 8 groups are replaced with background values: strongest / random / weakest`, `${fmt.num(hide.strongest)} / ${fmt.num(hide.random)} / ${fmt.num(hide.weakest)}`),
-          check('Stability', 'Second background sample with another seed: mean correlation of the 8 group values; same strongest group', `r = ${fmt.num(stability.correlation)}; ${fmt.pct(stability.same_strongest_group)}`),
-          check('Second method', `Permutation importance, ${agreement.permutation_repeats} shuffles: rank correlation over the 36 features (the top three groups are the same)`, `ρ = ${fmt.num(agreement.rank_correlation_permutation, 2)}`),
-          check('Second estimator', 'GradientSHAP of the Lab 4 evaluation: rank correlation over the 36 features', `ρ = ${fmt.num(agreement.rank_correlation_lab4_gradientshap, 4)}`)))),
-    }));
-}
-
 // ------------------------------------------------------------------ page
 async function ask() {
   const seq = ++S.seq;
@@ -155,8 +120,13 @@ export default {
     S.why = data.explanations;
     const strip = studentStrip(S.samples, (err) => toast(err.message, 'error'));
     el.why = h('section.ez-card.ez-whycard', { 'aria-live': 'polite' });
-    el.tech = h('div.tech.ez-tech');
-    mount(root, head(), strip.node, h('div.ez-explain', el.why, general()), proofs(), el.tech);
+    const { adds_up: sum, deletion: hide, stability } = S.why;
+    mount(root, head([
+      ['SHAP', `Expected Gradients ${S.why.background_rows} × ${S.why.path_steps}`],
+      ['|base + Σ − P|', `≤ ${fmt.num(sum.largest, 3)}`],
+      ['Hide top 3', `−${fmt.num(hide.strongest, 3)} (random −${fmt.num(hide.random, 3)})`],
+      ['Stability', `r ${fmt.num(stability.correlation, 3)}`],
+    ]), strip.node, h('div.ez-explain', el.why, general()), proofs());
     strip.sync();
     store.on('record', () => {
       if (ctx.isActive()) ask();

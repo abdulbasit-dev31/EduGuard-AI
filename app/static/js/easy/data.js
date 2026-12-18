@@ -2,7 +2,7 @@
 // was shared out. Every number comes from GET /dataset (written by src/dataset_analysis.py and
 // recounted from the raw file in tests/test_dataset_analysis.py).
 
-import { h, mount, fmt, icon, panel, HEX, CLASSES } from '../dom.js';
+import { h, mount, fmt, icon, HEX, CLASSES } from '../dom.js';
 import { fieldIndex } from '../store.js';
 import { photo } from './art.js';
 import { OUTCOME, card, easyHead, labelOf, loadInto, outOf100, outcomeIcon } from './kit.js';
@@ -14,7 +14,7 @@ const SPLITS = [
 ];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
-const head = () => easyHead('The data', 'The AI learned from real students of the past.');
+const head = (facts) => easyHead('The data', 'The AI learned from real students of the past.', facts);
 
 function who(d) {
   const women = outOf100([d.women, d.men])[0];
@@ -65,24 +65,14 @@ function clean(d, schema) {
         icon('alert', 20), h('span', `One weak point: ${empty} students have no study record`))));
 }
 
-// Expert view only: counts per split, and where the file comes from.
-function details(d) {
-  const row = (name, counts) => h('tr', h('th', { scope: 'row' }, name),
-    [...counts, sum(counts)].map((n) => h('td.r.num', fmt.int(n))), counts.map((n) => h('td.r.num', fmt.pct(n / sum(counts)))));
-  const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
-  return h('div.tech.ez-tech', panel({
-    title: 'Outcome counts per split', sub: 'Stratified 70 / 15 / 15 split with seed 42, locked by row index.', flush: true,
-    body: h('div.table-wrap', h('table.table.compact',
-      h('thead', h('tr', h('th', 'Split'), [...CLASSES, 'Total'].map((c) => h('th.r', c)), CLASSES.map((c) => h('th.r', `${c} %`)))),
-      h('tbody', row('All', d.outcomes), row('Train', d.splits.train), row('Validation', d.splits.val), row('Test', d.splits.test)))),
-    foot: h('span', `${d.name}, ${d.source}. Enrolments ${d.joined}. Licence ${d.license}. `, link(d.url, 'Dataset'), ' · ', link(d.paper, 'Data paper'),
-      '. SHA-256 of data/raw/data.csv: ', h('code', `${d.sha256.slice(0, 16)}…`)),
-  }));
-}
-
 export default {
   async mount(root) {
     const [{ dataset: d }, schema] = await loadInto(root, head, ['dataset', 'schema']);
-    mount(root, head(), h('div.ez-cols', who(d), what(d), shared(d), clean(d, schema)), details(d));
+    mount(root, head([
+      ['Split, seed 42', ['train', 'val', 'test'].map((k) => fmt.int(sum(d.splits[k]))).join(' / ')],
+      ['Missing', String(d.quality.missing_cells)],
+      ['Licence', d.license],
+      ['JSON', 'GET /dataset', { href: '/dataset' }],
+    ]), h('div.ez-cols', who(d), what(d), shared(d), clean(d, schema)));
   },
 };

@@ -3,11 +3,11 @@
 // GET /benchmarks. The comparison uses the average of five training runs, because one run can be
 // lucky; the hover text gives the single run.
 
-import { h, mount, fmt, segmented, HEX, CLASSES, MODEL_SHORT, classColor } from '../dom.js';
+import { h, mount, fmt, segmented, isDetail, HEX, CLASSES, MODEL_SHORT, classColor } from '../dom.js';
 import { store } from '../store.js';
-import { EASY_WORDS, testStudent, truthline } from '../truthline.js';
+import { EASY_WORDS, EXPERT_WORDS, testStudent, truthline } from '../truthline.js';
 import { MOOD, ROBOT, robot } from './art.js';
-import { MODEL_HELP, OURS, WORDS, card, easyHead, helpDot, labelOf, loadInto, outcomeIcon, people, studentFace, term } from './kit.js';
+import { MODEL_HELP, OURS, WORDS, modelName, card, easyHead, helpDot, labelOf, loadInto, outcomeIcon, people, studentFace, term } from './kit.js';
 
 const of100 = (x) => Math.round(x * 100);
 
@@ -21,7 +21,7 @@ const S = { b: null, q: 'macro_f1', shown: OURS };
 const el = {};
 let ctx = null;
 
-const head = () => easyHead('How good is it?', ['We tested it on ', term('664 real students', WORDS.test), ' it had never seen.']);
+const head = (facts) => easyHead('How good is it?', ['We tested it on ', term('664 real students', WORDS.test), ' it had never seen.'], facts);
 
 function scoreCard(ours) {
   const right = of100(ours.metrics.accuracy);
@@ -37,7 +37,7 @@ function scoreCard(ours) {
 // The chart like a forecast: each point is one test student. Click a point to open the student.
 function truthCard() {
   el.truth = truthline({
-    bench: S.b, words: EASY_WORDS, height: 196,
+    bench: S.b, words: isDetail() ? EXPERT_WORDS : EASY_WORDS, height: 196,
     onOpen: (i) => {
       const st = testStudent(S.b.test_set, i);
       store.setRecord(st.record, st.source, 'truthline');
@@ -87,7 +87,7 @@ function drawRace() {
         type: 'button', 'data-model': m.key, 'aria-pressed': String(m.key === S.shown), onclick: () => el.truth?.setModel(m.key),
         'data-tip': `${MODEL_HELP[m.key].split('|')[0]}|${MODEL_HELP[m.key].split('|')[1] || ''} Click to see its answers in the chart.`,
       },
-        h('span.name', robot(ROBOT[m.key], { size: 24, star: mine }), mine ? 'Our AI' : MODEL_SHORT[m.key]),
+        h('span.name', robot(ROBOT[m.key], { size: 24, star: mine }), modelName(m.key)),
         h('span.ez-bar', h('i', { style: { width: `${v * 100}%`, background: mine ? HEX.accent : HEX.ink4 } })),
         h('b.v', fmt.num(v * 100, 1)));
     })),
@@ -138,7 +138,14 @@ export default {
     el.race = h('div');
     const pick = segmented(QUESTIONS.map((q) => ({ value: q.value, label: q.label })), S.q, (v) => { S.q = v; drawRace(); }, { label: 'Which question?' });
     pick.querySelectorAll('button').forEach((b, i) => b.setAttribute('data-tip', QUESTIONS[i].tip));
-    mount(root, head(),
+    const m = ours.metrics;
+    const runs = ours.seed_robustness;
+    mount(root, head([
+      ['Accuracy', fmt.num(m.accuracy)],
+      ['Macro-F1', fmt.num(m.macro_f1)],
+      ['ROC-AUC', fmt.num(m.roc_auc_ovr)],
+      ['5 runs', `${fmt.num(runs.macro_f1_mean)} ± ${fmt.num(runs.macro_f1_std)}`],
+    ]),
       h('div.ez-bench-top', truthCard(), card({ title: 'Our AI and four others', right: pick, cls: 'ez-racecard' }, el.race)),
       h('div.ez-bench-bottom', scoreCard(ours), groupCard(ours), sureCard(samples)));
     drawRace();

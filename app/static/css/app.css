@@ -1,4 +1,4 @@
-/* EduGuard AI: interface styles shared by the easy and the expert screens.
+/* EduGuard AI: interface styles shared by every page, in the easy and the expert view.
    White cards on a light blue-grey page, one blue for buttons and our own model, and one
    colour per result: red Dropout, yellow Enrolled, green Graduate (the three were checked
    to stay apart for colour-blind readers). No external fonts or frameworks: everything
@@ -584,11 +584,8 @@ body.presenter .chart .axis text { font-size: 11.5px; }
   body { background: #fff; }
 }
 
-/* ------------------------------------------------------------------ easy / expert
-   body.detail is set while the expert version of a screen is shown. .tech marks what only
-   experts need; .simple-only is a short twin used when a screen is drawn without it. */
+/* .tech: shown only in the expert view (body.detail). */
 body:not(.detail) .tech { display: none !important; }
-body.detail .simple-only { display: none !important; }
 
 * { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
 
@@ -624,39 +621,17 @@ body:not(.detail) .alert .meta { display: none; }
 .tl-read b { color: var(--ink); }
 .tl-read .tl-ok { color: var(--ok); }
 .tl-read .tl-bad { color: var(--error); }
-.bm-tl-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; align-items: start; }
-.bm-tl-table td, .bm-tl-table th { white-space: nowrap; }
-@media (max-width: 1180px) { .bm-tl-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* --------------------------------------------------------------- long expert pages as tabs (dom.js pageTabs) */
-.page-tabbar { position: sticky; top: 0; z-index: 5; margin: -6px 0 18px; padding-top: 6px; background: var(--paper); }
-.page-tabbar button { font-size: .95rem; }
-.page-tab > :first-child { margin-top: 0; }
-
-/* --------------------------------------------------------------- expert view, kept simple
-   Where a screen has a short plain text and a long technical twin, the expert view shows the
-   short one, and a click opens the long one (figure number, method, source). Notes without a
-   short twin are cut to one line until clicked. app.js toggles .open on click. */
-body.detail :is(.lede, .section-lede, .caption):not(.open) > .simple-only { display: inline !important; }
-body.detail :is(.lede, .section-lede):not(.open) > .simple-only ~ .tech { display: none !important; }
-body.detail :is(.lede, .section-lede).open > .simple-only { display: none !important; }
-body.detail .caption:has(> .simple-only):not(.open) > :is(.tech, .fig, .source) { display: none !important; }
-body.detail .panel-sub.simple-only { display: block !important; }
-body.detail .panel-sub.simple-only ~ .panel-sub.tech { display: none !important; }
-body.detail :is(.caption, .bm-short).simple-only:not(.open) { display: block !important; }
-body.detail :is(.caption, .bm-short).simple-only:not(.open) + :is(.caption, .bm-take).tech { display: none !important; }
-body.detail :is(.caption, .bm-short).simple-only.open { display: none !important; }
-body.detail .caption:not(.open):not(.simple-only):not(:has(> .simple-only)):not(.simple-only.open + *) {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;
+/* --------------------------------------------------------------- the story: numbered menu, Back and Next */
+.nav-label { padding: 10px 10px 3px; font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-4); }
+.nav-no { display: inline-grid; place-items: center; flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--paper-2); color: var(--ink-2); font-size: .78rem; font-weight: 700; }
+.nav a.active .nav-no { background: #fff; color: var(--accent); }
+.ez-pager { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; align-self: center; }
+.ez-pg-no { margin-right: 4px; font-size: .86rem; color: var(--ink-3); white-space: nowrap; }
+.ez-pg { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); color: var(--ink); font-size: .92rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ez-pg:hover { border-color: var(--accent); color: var(--accent); }
+.ez-pg.next { border-color: var(--accent); background: var(--accent); color: #fff; }
+.ez-pg.next:hover { background: var(--accent-2); color: #fff; }
+@media (max-width: 620px) {
+  .ez-pager { margin-left: 0; width: 100%; }
+  .ez-pg.next { margin-left: auto; }
 }
-body.detail .caption:not(.open):not(.simple-only.open + *) .source { display: none; }
-body.detail :is(.lede, .section-lede):has(> .simple-only):not(.open),
-body.detail :is(.caption, .bm-short):not(.open):not(.simple-only.open + *) { cursor: pointer; }
-body.detail :is(.caption, .bm-short).simple-only:not(.open)::after,
-body.detail .caption:not(.open):has(> .simple-only)::after,
-body.detail :is(.lede, .section-lede):has(> .simple-only):not(.open)::after { content: ' More'; color: var(--accent); font-weight: 600; white-space: nowrap; }
-body.detail .caption:not(.open):hover { color: var(--ink-2); }
-body.detail .ab-hero-body > .ab-honest-row.simple-only:not(.open) { display: block !important; cursor: pointer; }
-body.detail .ab-hero-body > .ab-honest-row.simple-only:not(.open) ~ .ab-more.tech { display: none !important; }
-body.detail .ab-hero-body > .ab-honest-row.simple-only.open { display: none !important; }
-body.detail .ab-honest-row.simple-only:not(.open) > :last-child::after { content: ' More'; color: var(--accent); font-weight: 600; }

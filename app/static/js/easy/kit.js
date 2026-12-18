@@ -1,4 +1,4 @@
-// kit.js: the building blocks of the easy screens, and all their plain-word vocabulary.
+// kit.js: the building blocks of the pages, and all their plain-word vocabulary.
 //
 //   OUTCOME.Dropout                 plain name, icon, sentence and explanation of one result
 //   MODEL_HELP.mlp                  one sentence about each AI model
@@ -6,11 +6,12 @@
 //   describe(fields, record, name)  one detail of a student as a short sentence
 //   reasons(schema, ...)            the groups of details that pushed an answer the most
 //   studentStrip(samples)           the row of faces on top of three screens
-//   easyHead / card / outcomeTag / chances / sureRing / people   page pieces
+//   easyHead(title, lede, facts)   the page title; the expert view shows facts instead of lede
+//   card / outcomeTag / chances / sureRing / people   page pieces
 //
 // Explanations are data-tip texts ("Title|One short sentence"); help.js shows them.
 
-import { h, s, mount, icon, fmt, CLASSES, classColor, errorAlert, skeleton } from '../dom.js';
+import { h, s, mount, icon, fmt, CLASSES, classColor, errorAlert, skeleton, isDetail } from '../dom.js';
 import { store } from '../store.js';
 import { toNumber } from '../whatif.js';
 import { face, lookOf } from './art.js';
@@ -35,7 +36,9 @@ export const OUTCOME = {
     advice: 'This student is doing well.',
   },
 };
-export const labelOf = (c) => OUTCOME[c].label;
+// The expert view uses the official names of the data (Enrolled instead of Still studying).
+export const labelOf = (c) => (isDetail() ? c : OUTCOME[c].label);
+export const modelName = (key) => (key !== OURS ? MODEL_HELP[key].split('|')[0] : isDetail() ? 'SG-FusionNet (ours)' : 'Our AI');
 
 export const MODEL_HELP = {
   sg_fusionnet: 'SG-FusionNet (ours)|The AI we built. It sorts the details into 8 groups and learns which groups matter for each student.',
@@ -234,7 +237,20 @@ export function term(label, text) {
   return h('span.term', { 'data-tip': text, tabindex: '0' }, label);
 }
 
-export const easyHead = (title, lede) => h('header.ez-head', h('h1', title), h('p', lede));
+// The page title. In the expert view one row of key numbers replaces the plain sentence:
+// facts = [[name, value, {tip, href}], ...]; href opens the JSON the numbers come from.
+export function easyHead(title, lede, facts) {
+  const list = isDetail() && Array.isArray(facts) ? facts.filter(Boolean) : [];
+  return h('header.ez-head', h('h1', title), list.length ? factRow(list) : h('p', lede));
+}
+
+export function factRow(facts) {
+  return h('ul.ez-facts-row', facts.map(([name, value, more = {}]) => {
+    const body = [h('span', name), h('b', value)];
+    return h('li', { 'data-tip': more.tip || null, tabindex: more.tip && !more.href ? '0' : null },
+      more.href ? h('a', { href: more.href, target: '_blank', rel: 'noopener' }, body) : body);
+  }));
+}
 
 export function card({ title, tip, sub, right, cls } = {}, ...body) {
   return h('section.ez-card', { class: cls || null },

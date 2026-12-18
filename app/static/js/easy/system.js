@@ -18,7 +18,7 @@ const RUNS = 10;
 const S = { samples: null, busy: false };
 const el = { places: [] };
 
-const head = () => easyHead('Behind the scenes', 'What happens when you press a button.');
+const head = (facts) => easyHead('Behind the scenes', 'What happens when you press a button.', facts);
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const light = (i) => el.places.forEach((p, j) => p.classList.toggle('on', j === i));
 
@@ -86,7 +86,12 @@ export default {
     el.speed = h('div.ez-speed', { 'aria-live': 'polite' }, h('span.ez-say', `Ask ${RUNS} questions in a row and measure the time.`));
     el.speedButton = h('button.btn', { type: 'button', 'data-tip': 'Speed test|1,000 milliseconds (ms) is one second.', onclick: speed }, icon('clock', 17), 'Test the speed');
     el.checks = h('ul.ez-checks');
-    mount(root, head(),
+    mount(root, head([
+      ['Models', 'loaded once'],
+      ['Training code', 'none'],
+      ['Status', 'GET /health', { href: '/health' }],
+      ['Code map', 'GET /audit', { href: '/audit' }],
+    ]),
       card({ title: 'The trip of one question', right: el.send }, h('div.ez-route', el.places), el.sent),
       h('div.ez-cols',
         card({ title: 'How fast is it?', right: el.speedButton }, el.speed),

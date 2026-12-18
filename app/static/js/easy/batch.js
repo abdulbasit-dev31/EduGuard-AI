@@ -192,6 +192,10 @@ export default {
         h('h2', 'Or use your own class'),
         drop, input,
         h('p.ez-more', h('a', { href: '/template.csv', download: 'eduguard_template.csv', 'data-tip': 'Empty form|A file with the right columns and one example student. Fill it in with Excel.' }, 'Download the empty form'), '. Your file is only read to make the answers, not saved.')));
-    mount(root, easyHead('Check a class', 'Give it a list of students. It shows who needs help first.'), el.start, el.result);
+    mount(root, easyHead('Check a class', 'Give it a list of students. It shows who needs help first.', [
+      ['File', 'CSV ; , or tab'],
+      ['Limits', '2 MB · 5,000 rows'],
+      ['API', 'POST /predict/batch'],
+    ]), el.start, el.result);
   },
 };

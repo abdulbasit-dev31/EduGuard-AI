@@ -1,7 +1,7 @@
 // Overview: the whole project on one page. The problem, the idea, and five steps that lead to
 // the pages with the details. Every number comes from GET /dataset and GET /benchmarks.
 
-import { h, mount, fmt, icon, panel, HEX, CLASSES } from '../dom.js';
+import { h, mount, fmt, icon, HEX, CLASSES } from '../dom.js';
 import { ROBOT, robot } from './art.js';
 import { OURS, OUTCOME, card, easyHead, labelOf, loadInto, outOf100, outcomeTag, people } from './kit.js';
 
@@ -11,7 +11,7 @@ const IDEA = [
   ['alert', 'It says when it is not sure', 'and a person should decide.'],
 ];
 
-const head = () => easyHead('Overview', 'The whole project in one minute.');
+const head = (facts) => easyHead('The project', 'The whole project in one minute.', facts);
 
 function problem(data) {
   const share = outOf100(data.outcomes);
@@ -41,29 +41,19 @@ function steps(data, b) {
     h('span.pic', icon(pic, 22)), h('span.name', name), h('b', big), h('span.say', say))));
 }
 
-// Expert view only: the same project in the words of the report.
-function facts(data, b) {
-  const ours = b.models.find((m) => m.key === OURS);
-  const rows = [
-    ['Task', 'Three-class classification on tabular data: Dropout, Enrolled or Graduate at the end of the normal duration of the course'],
-    ['Input', `${data.features} raw features in ${data.groups} semantic groups, encoded to ${b.dataset.encoded_features} columns (nine nominal fields one-hot, the rest standardised on the training split)`],
-    ['Model', `SG-FusionNet: one token per group, multi-head self-attention and a gated residual dense branch, ${fmt.int(ours.params)} parameters; class-balanced focal loss and self-distillation`],
-    ['Protocol', `Stratified 70 / 15 / 15 split, seed ${b.dataset.seed}; the ${b.test_rows} test students were never used for training, tuning or choosing`],
-    ['Result', `Accuracy ${fmt.num(ours.metrics.accuracy)}, Macro-F1 ${fmt.num(ours.metrics.macro_f1)}, ROC-AUC ${fmt.num(ours.metrics.roc_auc_ovr)} on the test split`],
-    ['Explanations', 'SHAP values (Expected Gradients) for every answer, checked on all test students'],
-  ];
-  return h('div.tech.ez-tech', panel({ title: 'The project in technical words', flush: true,
-    body: h('div.table-wrap', h('table.table.compact', h('tbody', rows.map(([k, v]) => h('tr', h('th', { scope: 'row' }, k), h('td', v)))))) }));
-}
-
 export default {
   async mount(root) {
     const [{ dataset }, b] = await loadInto(root, head, ['dataset', 'benchmarks']);
-    mount(root, head(),
+    const ours = b.models.find((m) => m.key === OURS);
+    mount(root, head([
+      ['Data', `UCI 697 · ${fmt.int(dataset.students)} × ${dataset.features}`],
+      ['Model', `SG-FusionNet · ${fmt.int(ours.params)} params`],
+      ['Test accuracy', fmt.num(ours.metrics.accuracy)],
+      ['Macro-F1', fmt.num(ours.metrics.macro_f1)],
+    ]),
       h('div.ez-cols', problem(dataset), idea()),
       steps(dataset, b),
       h('p.ez-remember', icon('info', 19), h('span', h('b', 'Good to know: '),
-        'the AI helps people decide, it does not decide for them. It learned from students in Portugal. Before real use at COMSATS it must learn from COMSATS students.')),
-      facts(dataset, b));
+        'the AI helps people decide, it does not decide for them. It learned from students in Portugal. Before real use at COMSATS it must learn from COMSATS students.')));
   },
 };

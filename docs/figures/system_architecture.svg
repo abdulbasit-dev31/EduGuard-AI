@@ -31,23 +31,24 @@
 
   <!-- heading -->
   <text x="32" y="44" class="serif" font-size="24">EduGuard AI · how the demo is served</text>
-  <text x="32" y="68" class="sans muted" font-size="13.5">One FastAPI process. Five trained networks and one preprocessor are read from disk once, at start-up, and every screen talks to them over HTTP.</text>
+  <text x="32" y="68" class="sans muted" font-size="13.5">One FastAPI process. Five trained networks and one preprocessor are read from disk once, at start-up, and every page talks to them over HTTP.</text>
 
   <!-- column 1: browser -->
   <rect x="32" y="92" width="230" height="392" rx="4" class="box"/>
   <text x="48" y="120" class="serif" font-size="18">Browser</text>
   <text x="48" y="139" class="mono muted" font-size="11.5">app/static/</text>
   <line x1="48" y1="150" x2="246" y2="150" class="rule"/>
-  <text x="48" y="172" class="sans" font-size="13" font-weight="600">index.html + 8 screens</text>
-  <g class="mono" font-size="12">
-    <text x="48" y="196">01 Predict</text><text x="246" y="196" text-anchor="end" class="mono muted">F1 F2 F3</text>
-    <text x="48" y="218">02 Compare</text><text x="246" y="218" text-anchor="end" class="mono muted">F2</text>
-    <text x="48" y="240">03 Batch CSV</text><text x="246" y="240" text-anchor="end" class="mono muted">F1 F5</text>
-    <text x="48" y="262">04 Benchmarks</text><text x="246" y="262" text-anchor="end" class="mono muted">F4</text>
-    <text x="48" y="284">05 Ablation</text><text x="246" y="284" text-anchor="end" class="mono muted">errors</text>
-    <text x="48" y="306">06 Architecture</text><text x="246" y="306" text-anchor="end" class="mono muted">audit</text>
-    <text x="48" y="328">07 Stress test</text><text x="246" y="328" text-anchor="end" class="mono muted">F5</text>
-    <text x="48" y="350">08 System</text><text x="246" y="350" text-anchor="end" class="mono muted">health</text>
+  <text x="48" y="170" class="sans" font-size="13" font-weight="600">index.html + one story, 9 pages</text>
+  <g class="sans" font-size="12.5">
+    <text x="48" y="192">1 The project</text>
+    <text x="48" y="211">2 The data</text>
+    <text x="48" y="230">3 How it works</text><text x="246" y="230" text-anchor="end" class="mono muted">audit</text>
+    <text x="48" y="249">4 Check a student</text><text x="246" y="249" text-anchor="end" class="mono muted">F1 F3</text>
+    <text x="48" y="268">5 Ask 5 AIs</text><text x="246" y="268" text-anchor="end" class="mono muted">F2</text>
+    <text x="48" y="287">6 Check a class</text><text x="246" y="287" text-anchor="end" class="mono muted">F1 F5</text>
+    <text x="48" y="306">7 How good is it?</text><text x="246" y="306" text-anchor="end" class="mono muted">F4</text>
+    <text x="48" y="325">8 Parts of the AI</text><text x="246" y="325" text-anchor="end" class="mono muted">F4</text>
+    <text x="48" y="344">9 Try to break it</text><text x="246" y="344" text-anchor="end" class="mono muted">F5</text>
   </g>
   <line x1="48" y1="366" x2="246" y2="366" class="rule"/>
   <text x="48" y="388" class="sans" font-size="12.5">ES modules: dom · charts · api · store</text>

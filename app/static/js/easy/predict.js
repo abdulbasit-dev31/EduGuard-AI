@@ -3,7 +3,7 @@
 // Every change asks POST /predict. While a slider moves the reasons are left out, so the
 // answer follows the finger; on release the full answer with SHAP reasons replaces it.
 
-import { h, mount, fmt, icon, toast, errorAlert, classColor } from '../dom.js';
+import { h, mount, fmt, icon, toast, errorAlert, classColor, isDetail, selectCtl } from '../dom.js';
 import { api } from '../api.js';
 import { store, fieldIndex } from '../store.js';
 import { AGE, SEMS, semFields, sliderDefs, toNumber, withChange } from '../whatif.js';
@@ -23,7 +23,7 @@ const S = { fields: null, schema: null, samples: null, record: {}, source: null,
 const el = { sliders: new Map(), switches: new Map() };
 let ctx = null;
 
-const head = () => easyHead('Check a student', 'Click a student. The AI says what may happen, and why.');
+const head = (facts) => easyHead('Check a student', 'Click a student. The AI says what may happen, and why.', facts);
 
 // ------------------------------------------------------------------ the student
 function use(record, source, { ask = true, tell = true } = {}) {
@@ -157,7 +157,31 @@ function drawAnswer(res) {
       odd.length > 0
         ? h('p.ez-note', { 'data-tip': `Why unusual?|${odd[0].message}`, tabindex: '0' }, icon('alert', 18), 'Very different from the students the AI learned from. Be careful.')
         : truthLine(actualOf(S.source), top) || h('p.ez-truth', { 'data-tip': 'Just a guess|The AI compares this student with 3,096 students from the past.', tabindex: '0' }, icon('info', 18), 'This is a guess. A person should make the final decision.'),
+      isDetail() && h('span.ez-ms', { 'data-tip': 'Time|Time of this answer in the server: checking, encoding, the model and SHAP.', tabindex: '0' }, `${fmt.num(res.latency_ms, 0)} ms`),
       h('a.btn', { href: '#/compare', 'data-tip': 'Ask 5 AIs|See what four other AIs say about this same student.' }, icon('scale', 17), 'Ask 5 AIs')));
+}
+
+// Expert view only: type any value into any of the 36 fields and send it as it is. A wrong
+// value comes back as a clear message (HTTP 422), never as a crash.
+function valueTester() {
+  const names = S.schema.groups.flatMap((g) => g.fields.map((f) => f.name));
+  const field = selectCtl(names.map((n) => ({ value: n, label: n })), 'Age at enrollment', null, { 'aria-label': 'Field' });
+  const value = h('input.input', { type: 'text', value: '120', 'aria-label': 'Value', size: 7 });
+  const out = h('p.ez-tester-out', { 'aria-live': 'polite' }, 'Try 120, 95 or abc.');
+  const send = async () => {
+    const record = { ...S.record, [field.value]: value.value };
+    try {
+      const res = await api.post('/predict', { model: OURS, record, explain: false });
+      const warn = (res.warnings || [])[0];
+      mount(out, h('b.ok', 'HTTP 200'), ` · ${res.prediction}, P = ${fmt.num(res.confidence, 2)}`, warn ? ` · warning: ${warn.message}` : '');
+    } catch (err) {
+      mount(out, h('b.bad', `HTTP ${err.status || '–'} ${err.code || ''}`), ' · ', err.issues?.[0]?.message || err.message);
+    }
+  };
+  value.addEventListener('keydown', (evt) => { if (evt.key === 'Enter') send(); });
+  return h('details.ez-tester-box',
+    h('summary', { 'data-tip': 'Any value|Sends this student with one value changed, exactly as typed. Wrong values come back as a clear message.' }, 'Type any value'),
+    h('div.ez-tester', field, value, h('button.btn.btn-sm', { type: 'button', onclick: send }, 'Send'), out));
 }
 
 // The three groups of details with the largest effect, each as one sentence.
@@ -191,9 +215,14 @@ export default {
     const strip = studentStrip(samples, (err) => toast(err.message, 'error'));
     el.answer = h('section.ez-card.ez-answer', { style: { minHeight: '340px' } });
     el.undo = h('button.btn.btn-sm', { type: 'button', hidden: true, 'data-tip': 'Undo|Puts this student back to how they were.', onclick: () => use(S.original.record, S.original.source) }, icon('refresh', 15), 'Undo');
-    mount(root, head(), strip.node,
+    mount(root, head([
+      ['Model', 'SG-FusionNet'],
+      ['Not sure', `max P < ${fmt.num(schema.low_confidence_threshold ?? 0.6, 2)}`],
+      ['Why', 'SHAP'],
+      ['API', 'POST /predict'],
+    ]), strip.node,
       h('div.ez-check', el.answer,
-        card({ title: 'What if…?', tip: 'What if?|Change something and watch the answer change.', right: el.undo }, detailsForm())));
+        card({ title: 'What if…?', tip: 'What if?|Change something and watch the answer change.', right: el.undo }, detailsForm(), isDetail() && valueTester())));
     store.on('record', ({ record, source, origin }) => {
       if (origin === 'easy-predict') return;
       use(record, source, { ask: ctx.isActive(), tell: false });
